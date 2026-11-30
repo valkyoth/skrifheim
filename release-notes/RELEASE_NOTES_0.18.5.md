@@ -1,6 +1,6 @@
 # skrifheim v0.18.5
 
-Status: implementation candidate; first pentest finding addressed, retest pending.
+Status: release candidate; maintainer retest passed at `793b4c6`.
 
 The local gate generates a CycloneDX 1.6 inventory and checks it against the
 all-target, all-feature facade runtime graph. Reviewed normal/build trees in
@@ -24,6 +24,7 @@ without rename detection. Regression fixtures cover new and refreshed digests
 and preservation of historical evidence with rename detection on or off.
 There is no new release step. First report SHA-256:
 `21ef8b072d0f566e55e8d13e13d74c61c254ed9789a146a42dacb164d3280fe3`.
+The retest confirmed the finding resolved and reported no new vulnerabilities.
 
 ## Update review: 2026-11-30
 

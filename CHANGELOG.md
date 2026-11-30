@@ -4,6 +4,9 @@
 
 ## 0.18.5 (unreleased)
 
+- Fixed the report-only commit check so Git rename detection cannot hide a
+  deletion. The maintainer retest confirmed the fix and found no new issues.
+
 - Added validated SBOM and release provenance, reviewed feature-specific
   dependency trees, release-gate regression tests and independent feature builds.
 - Updated Rust, BLAKE3, transitive locks and CI cargo-deny; see the

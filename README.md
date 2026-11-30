@@ -33,7 +33,8 @@ support is planned as optional compiled-in extension crates over the core world
 database primitives.
 
 The latest signed milestone is `v0.18.4`. The current implementation,
-`v0.18.5`, checks release evidence and dependency boundaries and awaits pentest.
+`v0.18.5`, checks release evidence and dependency boundaries. Its maintainer
+retest passed at `793b4c6`; it is not yet tagged.
 It is not a usable database engine.
 
 `skrifheim` is licensed under the European Union Public Licence 1.2.
