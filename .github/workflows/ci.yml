@@ -29,7 +29,12 @@ jobs:
         run: rustup show
 
       - name: Run local checks
-        run: scripts/checks.sh
+        run: |
+          if ! command -v rg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ripgrep
+          fi
+          scripts/checks.sh
 
       - name: Install security tools
         run: |

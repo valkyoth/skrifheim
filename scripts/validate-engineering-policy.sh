@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 set -eu
+. "${0%/*}/policy_scan.sh"
 
 failed=0
 
@@ -19,27 +20,27 @@ for lib in crates/*/src/lib.rs; do
     fi
 done
 
-if rg -n '\bstd::|extern crate std|use std' crates --glob '*.rs' --glob '!crates/skrifheim-assurance/src/main.rs' --glob '!crates/skrifheim/src/main.rs' --glob '!crates/skrifheim-storage-host/**'; then
+if policy_matches -n '\bstd::|extern crate std|use std' crates --glob '*.rs' --glob '!crates/skrifheim-assurance/src/main.rs' --glob '!crates/skrifheim/src/main.rs' --glob '!crates/skrifheim-storage-host/**'; then
     echo "core crates must not import std; use core/alloc or move host-only code into an explicit host-boundary crate" >&2
     failed=1
 fi
 
-if rg -n 'target_arch|target_feature|std::arch|core::arch' crates --glob '*.rs'; then
+if policy_matches -n 'target_arch|target_feature|std::arch|core::arch' crates --glob '*.rs'; then
     echo "database crates must not add architecture-specific code paths without an admitted portable-baseline design" >&2
     failed=1
 fi
 
-if rg -n 'zeroize' Cargo.toml crates --glob '*.toml' --glob '*.rs' --glob '!crates/skrifheim-crypto-rustcrypto/Cargo.toml'; then
+if policy_matches -n 'zeroize' Cargo.toml crates --glob '*.toml' --glob '*.rs' --glob '!crates/skrifheim-crypto-rustcrypto/Cargo.toml'; then
     echo "zeroize is restricted to admitted RustCrypto feature flags; project buffers use sanitization" >&2
     failed=1
 fi
 
-if rg -n '^zeroize[[:space:]]*=' crates/skrifheim-crypto-rustcrypto/Cargo.toml; then
+if policy_matches -n '^zeroize[[:space:]]*=' crates/skrifheim-crypto-rustcrypto/Cargo.toml; then
     echo "direct zeroize dependency is not admitted" >&2
     failed=1
 fi
 
-if rg -n '(^|[^[:alnum:]_-])base64[[:space:]]*=|base64::' Cargo.toml Cargo.lock crates; then
+if policy_matches -n '(^|[^[:alnum:]_-])base64[[:space:]]*=|base64::' Cargo.toml Cargo.lock crates; then
     echo "the base64 crate is not admitted; use base64-ng only after dependency review" >&2
     failed=1
 fi

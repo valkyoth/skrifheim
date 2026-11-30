@@ -1,14 +1,37 @@
 import subprocess
 import tempfile
+import os
 import shutil
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from dependency_baseline import ROOT, VERSION, validate
+from dependency_baseline import ROOT, VERSION, BASE, PROFILES, snapshot, validate
 from release_evidence import completed_steps, public_text, validate_bom
 
 
 class Evidence(unittest.TestCase):
+    def test_graphs_with_ci_color(self):
+        with patch.dict(os.environ, {"CARGO_TERM_COLOR": "always"}):
+            for profile in PROFILES:
+                self.assertEqual(snapshot(profile), (BASE / (profile + ".tree")).read_text())
+
+    def test_missing_scanner(self):
+        with tempfile.TemporaryDirectory() as empty:
+            for script in ("validate-engineering-policy.sh", "check_crypto_provider_boundary.sh"):
+                proc = subprocess.run(["/bin/sh", ROOT / "scripts" / script], env={"PATH": empty},
+                                      capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("ripgrep (rg) is required", proc.stderr)
+
+    def test_scan_error_is_not_an_empty_match(self):
+        with tempfile.TemporaryDirectory() as empty:
+            proc = subprocess.run(["sh", "-c",
+                '. "$1"; if policy_matches needle missing-file; then exit 3; fi',
+                "sh", ROOT / "scripts/policy_scan.sh"], cwd=empty, text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("policy scan failed", proc.stderr)
+
     def test_gate_steps(self):
         steps = "workspace release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
         self.assertEqual(completed_steps("candidate", steps), steps)

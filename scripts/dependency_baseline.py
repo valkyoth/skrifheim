@@ -35,7 +35,7 @@ def validate(profile, rows):
 
 def snapshot(profile):
     package = "skrifheim-storage-host" if profile == "storage-host" else "skrifheim"
-    args = ["cargo", "tree", "--locked", "--target", "all", "-e", "normal,build",
+    args = ["cargo", "tree", "--color", "never", "--locked", "--target", "all", "-e", "normal,build",
             "-p", package, "--prefix", "depth", "-f", "{p}|{f}", *PROFILES[profile]]
     out = subprocess.check_output(args, cwd=ROOT, text=True)
     rows = []

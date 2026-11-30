@@ -48,7 +48,7 @@ def validate_bom(bom, expected):
 def generate_bom():
     raw = output("cargo", "sbom", "--output-format", "cyclone_dx_json_1_6")
     expected = set()
-    tree = output("cargo", "tree", "--locked", "--target", "all", "--all-features", "-p",
+    tree = output("cargo", "tree", "--color", "never", "--locked", "--target", "all", "--all-features", "-p",
                   "skrifheim", "-e", "normal", "--prefix", "none", "-f", "{p}")
     for row in tree.splitlines():
         name, version, *_ = row.split()

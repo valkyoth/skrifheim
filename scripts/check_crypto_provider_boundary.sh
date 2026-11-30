@@ -1,25 +1,26 @@
 #!/usr/bin/env sh
 set -eu
+. "${0%/*}/policy_scan.sh"
 
 # These are source dependency guards; full graph evidence is also reviewed.
-if rg -n '^(sha3|shake|chacha20poly1305|poly1305)[[:space:]]*=|\b(sha3|shake|chacha20poly1305|poly1305)::' \
+if policy_matches -n '^(sha3|shake|chacha20poly1305|poly1305)[[:space:]]*=|\b(sha3|shake|chacha20poly1305|poly1305)::' \
     crates --glob '*.toml' --glob '*.rs' --glob '!crates/skrifheim-crypto-rustcrypto/**'; then
     echo "cryptographic implementations must remain inside the admitted provider" >&2
     exit 1
 fi
-if rg -n '^getrandom[[:space:]]*=|getrandom::' crates \
+if policy_matches -n '^getrandom[[:space:]]*=|getrandom::' crates \
     --glob '*.toml' --glob '*.rs' --glob '!crates/skrifheim-entropy-host/**'; then
     echo "OS entropy must remain inside its admitted host boundary" >&2
     exit 1
 fi
 
-tree="$(cargo tree --locked -p skrifheim --no-default-features --edges normal --prefix none)"
+tree="$(cargo tree --color never --locked -p skrifheim --no-default-features --edges normal --prefix none)"
 if printf '%s\n' "$tree" | grep -E '^(skrifheim-crypto-rustcrypto|skrifheim-entropy-host|sha3|shake|getrandom|zeroize) '; then
     echo "optional providers leaked into the default core graph" >&2
     exit 1
 fi
 
-graph="$(cargo tree --locked --all-features -p skrifheim -p skrifheim-storage-host --edges normal,build --prefix none)"
+graph="$(cargo tree --color never --locked --all-features -p skrifheim -p skrifheim-storage-host --edges normal,build --prefix none)"
 if printf '%s\n' "$graph" | grep -E '^(skrifheim-assurance|skrifheim-fuzz|libfuzzer-sys) '; then
     echo "development assurance must not enter production builds" >&2
     exit 1
