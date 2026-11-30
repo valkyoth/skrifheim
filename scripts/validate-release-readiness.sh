@@ -66,9 +66,14 @@ if [ "$reviewed_commit" != "$head_parent" ]; then
     exit 1
 fi
 
-changed_paths="$(git diff --name-only "$reviewed_commit" HEAD)"
-if [ "$changed_paths" != "$pentest_report" ]; then
-    echo "release report commit may only change ${pentest_report}" >&2
-    echo "$changed_paths" >&2
-    exit 1
-fi
+# Compare the two trees literally: moving a file is a deletion plus an addition.
+# M is valid when a GitHub fix requires refreshing an existing digest.
+changes="$(git diff --no-renames --no-relative --no-ext-diff --no-color --ignore-submodules=none --name-status "$reviewed_commit" HEAD --)"
+tab="$(printf '\t')"
+case "$changes" in
+    "A${tab}${pentest_report}"|"M${tab}${pentest_report}") ;;
+    *)
+        echo "release report commit may only add or modify ${pentest_report}" >&2
+        exit 1
+        ;;
+esac

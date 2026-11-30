@@ -85,13 +85,17 @@ class Evidence(unittest.TestCase):
             notes.parent.mkdir()
             notes.write_text("notes\n")
             gate("missing release notes")
+            report = root / "security/pentest/v1.2.3.md"
+            report.parent.mkdir(parents=True)
+            historical = report.with_name("v1.2.2.md")
+            body = "Scope: candidate\nDate: 2026-11-30\n" + "Verification evidence.\n" * 12
+            historical.write_text("# skrifheim v1.2.2 Pentest Report\n" + body)
+            git("config", "diff.renames", "true")
             commit()
             gate("missing pentest report")
             parent = git("rev-parse", "HEAD")
-            report = root / "security/pentest/v1.2.3.md"
-            report.parent.mkdir(parents=True)
             valid = (f"# skrifheim v1.2.3 Pentest Report\nStatus: PASS\nReviewed-Commit: {parent}\n"
-                     "Tester: tester\nScope: candidate\nDate: 2026-11-30\n")
+                     "Tester: tester\n" + body)
             report.write_text(valid.replace("v1.2.3", "v1.2.2"))
             commit()
             gate("version mismatch")
@@ -102,8 +106,24 @@ class Evidence(unittest.TestCase):
             (root / "PENTEST.md").touch()
             gate("temporary scratch")
             (root / "PENTEST.md").unlink()
+            # A later report-only refresh is also allowed.
+            report.write_text(valid.replace(parent, git("rev-parse", "HEAD")))
+            commit()
+            gate()
             git("-c", "tag.gpgSign=false", "tag", "v1.2.3")
             gate("tag already exists")
+
+            # Independent candidate on the original reviewed parent: the
+            # historical report must survive even when Git infers a rename.
+            git("switch", "-qc", "history-preservation", parent)
+            git("tag", "-d", "v1.2.3")
+            historical.rename(report)
+            report.write_text(valid)
+            commit()
+            for rename_setting in ("true", "false"):
+                with self.subTest(diff_renames=rename_setting):
+                    git("config", "diff.renames", rename_setting)
+                    gate("may only add or modify")
 
 
 if __name__ == "__main__":

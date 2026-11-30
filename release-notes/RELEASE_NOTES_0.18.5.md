@@ -1,6 +1,6 @@
 # skrifheim v0.18.5
 
-Status: implementation candidate; pentest pending.
+Status: implementation candidate; first pentest finding addressed, retest pending.
 
 The local gate generates a CycloneDX 1.6 inventory and checks it against the
 all-target, all-feature facade runtime graph. Reviewed normal/build trees in
@@ -16,6 +16,14 @@ lockfile and SBOM hashes, pinned container indexes and final digest hash.
 Generated output lives in `target/release-evidence`; only reviewed public
 evidence belongs in the permanent report. Do not publish raw diagnostic logs.
 Source tags do not establish binary reproducibility or GitHub status.
+
+The first pentest reported one Medium finding: Git rename detection could
+hide a deletion in the final report-only commit. The readiness check now
+accepts exactly one added or modified digest and checks the full tree diff
+without rename detection. Regression fixtures cover new and refreshed digests
+and preservation of historical evidence with rename detection on or off.
+There is no new release step. First report SHA-256:
+`21ef8b072d0f566e55e8d13e13d74c61c254ed9789a146a42dacb164d3280fe3`.
 
 ## Update review: 2026-11-30
 
