@@ -1,6 +1,6 @@
 [package]
 name = "skrifheim-fuzz"
-version = "0.18.4"
+version = "0.18.5"
 edition = "2021"
 license = "EUPL-1.2"
 publish = false
@@ -10,7 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "=0.4.13"
-skrifheim-assurance = { path = "../skrifheim-assurance", version = "0.18.4" }
+skrifheim-assurance = { path = "../skrifheim-assurance", version = "0.18.5" }
 
 [workspace]
 members = ["."]

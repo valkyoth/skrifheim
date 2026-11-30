@@ -1,0 +1,110 @@
+import subprocess
+import tempfile
+import shutil
+import unittest
+from pathlib import Path
+
+from dependency_baseline import ROOT, VERSION, validate
+from release_evidence import completed_steps, public_text, validate_bom
+
+
+class Evidence(unittest.TestCase):
+    def test_gate_steps(self):
+        steps = "workspace release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
+        self.assertEqual(completed_steps("candidate", steps), steps)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            completed_steps("release", steps)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            completed_steps("candidate", steps[:-1])
+
+    def test_source_guards(self):
+        # Use a private copy: a negative control never changes the real checkout.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("crates", "tools"):
+                shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns(
+                    "target", "artifacts", "corpus", "__pycache__", ".cargo-deny-advisory-dbs"))
+            for name in ("Cargo.toml", "Cargo.lock"):
+                shutil.copyfile(ROOT / name, root / name)
+            def guard(name, reason=None):
+                result = subprocess.run(["sh", ROOT / "scripts" / name], cwd=root,
+                                        text=True, capture_output=True)
+                if reason is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(reason, result.stderr)
+            security = "validate-security-policy.sh"
+            crypto = "check_crypto_provider_boundary.sh"
+            guard(security)
+            guard(crypto)
+            fixture = root / "crates/skrifheim/src/negative_fixture.rs"
+            fixture.write_text("unsafe fn not_admitted() {}\n")
+            guard(security, "unsafe code is not allowed")
+            fixture.write_text("use sha3::Digest;\n")
+            guard(crypto, "must remain inside the admitted provider")
+
+    def test_graph(self):
+        validate("default", ["0 skrifheim", "1 subtle"])
+        for profile, row, reason in [
+                ("default", "1 tokio", "unadmitted"), ("default", "1 skrifheim-crypto-rustcrypto", "boundary"),
+                ("entropy", "1 skrifheim-crypto-rustcrypto", "boundary"),
+                ("storage-host", "1 skrifheim-assurance", "test tooling")]:
+            with self.assertRaisesRegex(ValueError, reason):
+                validate(profile, ["0 skrifheim", row])
+
+    def test_bom(self):
+        expected = {("skrifheim", VERSION)}
+        bom = dict(bomFormat="CycloneDX", specVersion="1.6", components=[dict(name="skrifheim", version=VERSION)])
+        validate_bom(bom, expected)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            validate_bom(bom, expected | {("missing", "1")})
+        for value in ["file:///tmp/build", "C:\\build", "access_token=test", "https://user:pass@example.org"]:
+            with self.assertRaisesRegex(ValueError, "private path or credential"):
+                public_text({"nested": [value]})
+
+    def test_readiness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "user.name=fixture", "-c", "user.email=t@example.invalid",
+                    "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args], cwd=root, text=True).strip()
+            def commit():
+                git("add", ".")
+                git("commit", "-qm", "test")
+            def gate(reason=None):
+                proc = subprocess.run([ROOT / "scripts/validate-release-readiness.sh", "v1.2.3"],
+                                      cwd=root, text=True, capture_output=True)
+                if reason is None:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                else:
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertIn(reason, proc.stderr)
+            git("init", "-q")
+            notes = root / "release-notes/RELEASE_NOTES_1.2.3.md"
+            notes.parent.mkdir()
+            notes.write_text("notes\n")
+            gate("missing release notes")
+            commit()
+            gate("missing pentest report")
+            parent = git("rev-parse", "HEAD")
+            report = root / "security/pentest/v1.2.3.md"
+            report.parent.mkdir(parents=True)
+            valid = (f"# skrifheim v1.2.3 Pentest Report\nStatus: PASS\nReviewed-Commit: {parent}\n"
+                     "Tester: tester\nScope: candidate\nDate: 2026-11-30\n")
+            report.write_text(valid.replace("v1.2.3", "v1.2.2"))
+            commit()
+            gate("version mismatch")
+            report.write_text(valid)
+            gate("clean worktree")
+            git("commit", "-qam", "fix", "--amend")
+            gate()
+            (root / "PENTEST.md").touch()
+            gate("temporary scratch")
+            (root / "PENTEST.md").unlink()
+            git("-c", "tag.gpgSign=false", "tag", "v1.2.3")
+            gate("tag already exists")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,6 +11,8 @@ cat > "$tmpdir/valid.md" <<'EOF'
 ## v0.1.1 - Patch
 ## v0.2.0 - Minor
 ## v1.0.0 - Stable
+## v1.1.0 - Extension
+## v2.0.0 - Cluster
 EOF
 
 sh scripts/check_version_plan_semver.sh "$tmpdir/valid.md"
@@ -21,10 +23,14 @@ expect_reject() {
     path="$tmpdir/$name.md"
     printf '%s\n' "$body" > "$path"
 
-    if sh scripts/check_version_plan_semver.sh "$path" >/dev/null 2>&1; then
+    if sh scripts/check_version_plan_semver.sh "$path" >"$tmpdir/error" 2>&1; then
         echo "expected SemVer validator to reject $name fixture" >&2
         exit 1
     fi
+    case "$name" in
+        *increasing*) grep -q 'headings must be strictly increasing' "$tmpdir/error" ;;
+        *) grep -q 'heading is not SemVer' "$tmpdir/error" ;;
+    esac
 }
 
 expect_reject "four-components" '# Version Plan
@@ -47,3 +53,6 @@ expect_reject "not-increasing" '# Version Plan
 
 ## v0.2.0 - Later
 ## v0.1.0 - Earlier'
+
+expect_reject "post-stable-not-increasing" '## v2.0.0 - Cluster
+## v1.2.0 - Extension'

@@ -28,6 +28,16 @@ Do not tag at this stop.
 
 ## Pentest Resolution
 
+From v0.18.5 the local version gate generates a validated CycloneDX SBOM
+and provenance under `target/release-evidence/<tag>/<mode>`. Record the
+command, exit result, tested commit, Rust host and features, lockfile and
+SBOM hashes and any explicitly reused (not freshly executed) evidence in
+the release notes or permanent digest. Report-only commits cannot include
+the hash of their own commit; the final local receipt binds that commit
+and digest after the gate checks it. GitHub status is verified separately
+for that exact commit. Do not copy raw machine-local logs or credentials
+into the report; generated evidence is screened, not guaranteed secret-free.
+
 1. The maintainer writes temporary findings to root `PENTEST.md`.
 2. Read `PENTEST.md` completely.
 3. Fix release-scope findings.

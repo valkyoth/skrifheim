@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-## 0.18.4 (unreleased)
+## 0.18.5 (unreleased)
+
+- Added validated SBOM and release provenance, reviewed feature-specific
+  dependency trees, release-gate regression tests and independent feature builds.
+- Updated Rust, BLAKE3, transitive locks and CI cargo-deny; see the
+  [update inventory](release-notes/RELEASE_NOTES_0.18.5.md).
+
+## 0.18.4
 
 - Added isolated storage and crypto fuzzing, public-consumer wire fixtures and
   independent WAL replay checks. GitHub runs a deterministic corpus, not the

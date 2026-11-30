@@ -185,7 +185,7 @@ Current external dependency exceptions:
   Removal condition: remove or replace if the crate adds mandatory transitive
   dependencies, changes license posture, loses no-std support, or if a narrower
   admitted local unsafe boundary is approved.
-- Crate: `blake3` `1.8.7`
+- Crate: `blake3` `1.8.8`
   Used by: `skrifheim-world`
   Scope: deterministic tenant-scoped world identity derivation for scaffold
   compact handles.

@@ -2,13 +2,11 @@
 set -eu
 
 tag="${1:-}"
-case "$tag" in
-    v[0-9]*.[0-9]*.[0-9]*) ;;
-    *)
-        echo "usage: scripts/validate-release-readiness.sh vX.Y.Z" >&2
-        exit 2
-        ;;
-esac
+case "$tag" in *[!v0-9.]*) echo "expected canonical release tag" >&2; exit 2 ;; esac
+if [ "$#" != 1 ] || ! printf '%s' "$tag" | grep -Exq 'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'; then
+    echo "expected canonical release tag" >&2
+    exit 2
+fi
 
 version="${tag#v}"
 release_notes="release-notes/RELEASE_NOTES_${version}.md"
@@ -19,17 +17,17 @@ if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
     exit 1
 fi
 
-if [ -f PENTEST.md ]; then
+if [ -e PENTEST.md ] || [ -L PENTEST.md ]; then
     echo "root PENTEST.md is temporary scratch input and must be removed" >&2
     exit 1
 fi
 
-if [ ! -f "$release_notes" ]; then
+if [ ! -s "$release_notes" ] || [ -L "$release_notes" ] || ! git cat-file -e "HEAD:$release_notes"; then
     echo "missing release notes: ${release_notes}" >&2
     exit 1
 fi
 
-if [ ! -f "$pentest_report" ]; then
+if [ ! -s "$pentest_report" ] || [ -L "$pentest_report" ]; then
     echo "missing pentest report: ${pentest_report}" >&2
     exit 1
 fi
@@ -39,7 +37,18 @@ if ! git cat-file -e "HEAD:${pentest_report}" 2>/dev/null; then
     exit 1
 fi
 
-grep -q '^Status: PASS$' "$pentest_report"
+if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
+    echo "tag candidate must have a clean worktree" >&2
+    exit 1
+fi
+if [ "$(head -n 1 "$pentest_report")" != "# skrifheim $tag Pentest Report" ]; then
+    echo "pentest version mismatch" >&2
+    exit 1
+fi
+if [ "$(grep '^Status:' "$pentest_report")" != 'Status: PASS' ]; then
+    echo "missing or ambiguous PASS verdict" >&2
+    exit 1
+fi
 grep -Eq '^Reviewed-Commit: [0-9a-f]{40}$' "$pentest_report"
 grep -Eq '^Tester: .+' "$pentest_report"
 grep -Eq '^Scope: .+' "$pentest_report"
