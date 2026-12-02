@@ -1,6 +1,6 @@
 # skrifheim v0.18.6
 
-Status: implementation candidate; follow-up remediation; independent retest pending.
+Status: release candidate; final maintainer retest passed on `a651f99`.
 
 - Fixed Unix storage opens using the wrong Linux no-follow flag on AArch64.
   The Unix host uses only a constant from the already locked libc crate.
@@ -68,3 +68,9 @@ callbacks. Create `TenantWorldBudget::new(tenant_id)` at tenant scope and pass
 a reference to `World::root`; fork from the parent. Use ordered iteration or
 membership queries on the fact sets rather than indexing a slice. Pin a
 reviewed commit when consuming source, and migrate explicitly between tags.
+
+The final retest found no new Critical, High, Medium or Low vulnerabilities
+in the follow-up. N-01 is closed for source checkpoints. R-01 is accepted
+only for the trusted single-threaded scaffold: before untrusted ingress,
+the host must bind one budget to each authenticated tenant and enforce
+service-wide limits. This verdict does not clear the four deployment blockers.

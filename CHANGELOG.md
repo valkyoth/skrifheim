@@ -8,6 +8,10 @@
   from x86 Linux. Frozen world identities and storage formats are unchanged.
 - Added a local portability matrix, executable filesystem probes and an
   unaligned WAL compatibility fixture. See the [scope and evidence](docs/portability.md).
+- Bounded WAL reader allocations and tenant world overlays, restricted hybrid
+  signature roles, and removed secret-copying APIs. The final retest found no
+  new vulnerabilities. See the [release notes](release-notes/RELEASE_NOTES_0.18.6.md)
+  for source migration and remaining deployment limitations.
 
 ## 0.18.5
 
