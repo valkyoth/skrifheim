@@ -2,6 +2,7 @@
 name = "skrifheim-query"
 description = "Policy-aware query planning primitives for skrifheim."
 version.workspace = true
+publish.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

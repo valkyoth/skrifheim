@@ -7,7 +7,9 @@ use alloc::{collections::BTreeSet, string::String, vec::Vec};
 use core::fmt;
 use skrifheim_core::{FactId, Result, SkrifheimError, TenantId, WorldId};
 
+mod budget;
 mod diff;
+pub use budget::{TENANT_WORLD_MAX_HANDLES, TENANT_WORLD_MAX_REFS, TenantWorldBudget};
 
 pub use diff::{
     PromotionPreflight, RollbackPreflight, WorldConflict, WorldConflictKind, WorldDiff,
@@ -18,7 +20,7 @@ mod tests;
 
 pub const WORLD_CONFLICT_MAX_ITEMS: usize = 4096;
 pub const WORLD_NAME_MAX_BYTES: usize = 256;
-pub const WORLD_FACT_LIST_MAX_ITEMS: usize = 1_000_000;
+pub const WORLD_FACT_LIST_MAX_ITEMS: usize = 8192;
 
 const WORLD_ID_DERIVE_CONTEXT: &str = "skrifheim/world/v1";
 
@@ -135,14 +137,18 @@ impl WorldMetadata {
     }
 }
 
-#[derive(Clone, Eq, PartialEq)]
-pub struct World {
+/// World overlays cannot be duplicated outside their tenant budget.
+/// ```compile_fail
+/// fn duplicate(w: skrifheim_world::World<'_>) { let _ = w.clone(); }
+/// ```
+pub struct World<'a> {
+    budget: &'a TenantWorldBudget,
     metadata: WorldMetadata,
     added_facts: BTreeSet<FactId>,
     hidden_facts: BTreeSet<FactId>,
 }
 
-impl fmt::Debug for World {
+impl fmt::Debug for World<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("World")
             .field("metadata", &"<redacted>")
@@ -152,15 +158,32 @@ impl fmt::Debug for World {
     }
 }
 
-impl World {
+impl Drop for World<'_> {
+    fn drop(&mut self) {
+        self.budget
+            .release_world(self.added_facts.len() + self.hidden_facts.len());
+    }
+}
+
+impl<'a> World<'a> {
     /// Creates a deterministic root world identity for the
     /// `(tenant_id, kind, depth, parent, name)` tuple.
     ///
     /// Repeating this call with the same arguments returns the same `WorldId`
     /// by design; storage must treat that tuple as the uniqueness key.
-    pub fn root(tenant_id: TenantId, name: impl Into<String>, kind: WorldKind) -> Result<Self> {
+    pub fn root(
+        budget: &'a TenantWorldBudget,
+        name: impl Into<String>,
+        kind: WorldKind,
+    ) -> Result<Self> {
+        Self::empty(budget, WorldMetadata::root(budget.tenant, name, kind)?)
+    }
+
+    fn empty(budget: &'a TenantWorldBudget, metadata: WorldMetadata) -> Result<Self> {
+        budget.acquire_world()?;
         Ok(Self {
-            metadata: WorldMetadata::root(tenant_id, name, kind)?,
+            budget,
+            metadata,
             added_facts: BTreeSet::new(),
             hidden_facts: BTreeSet::new(),
         })
@@ -171,11 +194,10 @@ impl World {
     /// Repeating this call with the same parent, name, and kind returns the same
     /// `WorldId` by design; it does not mint a fresh scratch branch.
     pub fn fork(&self, name: impl Into<String>, kind: WorldKind) -> Result<Self> {
-        Ok(Self {
-            metadata: WorldMetadata::child(&self.metadata, name, kind)?,
-            added_facts: BTreeSet::new(),
-            hidden_facts: BTreeSet::new(),
-        })
+        Self::empty(
+            self.budget,
+            WorldMetadata::child(&self.metadata, name, kind)?,
+        )
     }
 
     #[must_use]
@@ -224,19 +246,39 @@ impl World {
     }
 
     pub fn add_fact(&mut self, fact_id: FactId) -> Result<()> {
-        insert_fact_id(&mut self.added_facts, fact_id)
+        insert_fact_id_with_limit(
+            self.budget,
+            &mut self.added_facts,
+            fact_id,
+            WORLD_FACT_LIST_MAX_ITEMS,
+        )
     }
 
     pub fn add_facts(&mut self, fact_ids: Vec<FactId>) -> Result<()> {
-        merge_fact_ids(&mut self.added_facts, fact_ids, WORLD_FACT_LIST_MAX_ITEMS)
+        merge_fact_ids(
+            self.budget,
+            &mut self.added_facts,
+            fact_ids,
+            WORLD_FACT_LIST_MAX_ITEMS,
+        )
     }
 
     pub fn hide_fact(&mut self, fact_id: FactId) -> Result<()> {
-        insert_fact_id(&mut self.hidden_facts, fact_id)
+        insert_fact_id_with_limit(
+            self.budget,
+            &mut self.hidden_facts,
+            fact_id,
+            WORLD_FACT_LIST_MAX_ITEMS,
+        )
     }
 
     pub fn hide_facts(&mut self, fact_ids: Vec<FactId>) -> Result<()> {
-        merge_fact_ids(&mut self.hidden_facts, fact_ids, WORLD_FACT_LIST_MAX_ITEMS)
+        merge_fact_ids(
+            self.budget,
+            &mut self.hidden_facts,
+            fact_ids,
+            WORLD_FACT_LIST_MAX_ITEMS,
+        )
     }
 
     pub fn diff_to_child(&self, child: &Self) -> Result<WorldDiff> {
@@ -252,23 +294,25 @@ impl World {
     }
 }
 
-fn insert_fact_id(values: &mut BTreeSet<FactId>, fact_id: FactId) -> Result<()> {
-    insert_fact_id_with_limit(values, fact_id, WORLD_FACT_LIST_MAX_ITEMS)
-}
-
 fn insert_fact_id_with_limit(
+    budget: &TenantWorldBudget,
     values: &mut BTreeSet<FactId>,
     fact_id: FactId,
     max_items: usize,
 ) -> Result<()> {
-    if values.len() >= max_items && !values.contains(&fact_id) {
+    if values.contains(&fact_id) {
+        return Ok(());
+    }
+    if values.len() >= max_items {
         return Err(SkrifheimError::TooManyFactLinks);
     }
+    budget.acquire_refs(1)?;
     values.insert(fact_id);
     Ok(())
 }
 
 fn merge_fact_ids(
+    budget: &TenantWorldBudget,
     values: &mut BTreeSet<FactId>,
     mut incoming: Vec<FactId>,
     max_items: usize,
@@ -282,6 +326,8 @@ fn merge_fact_ids(
     if incoming.len() > max_items.saturating_sub(values.len()) {
         return Err(SkrifheimError::TooManyFactLinks);
     }
+    // All recoverable rejection paths precede the charge and first mutation.
+    budget.acquire_refs(incoming.len())?;
     for id in incoming {
         values.insert(id);
     }
@@ -289,7 +335,7 @@ fn merge_fact_ids(
 }
 
 fn validate_world_name(name: String) -> Result<String> {
-    if name.is_empty() || name.len() > WORLD_NAME_MAX_BYTES {
+    if name.is_empty() || name.capacity() > WORLD_NAME_MAX_BYTES {
         return Err(SkrifheimError::InvalidWorldName);
     }
     if !name

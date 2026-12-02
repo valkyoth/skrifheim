@@ -11,7 +11,8 @@ fn tenant(value: u128) -> Result<TenantId> {
 
 #[test]
 fn fork_keeps_parent_identity() -> Result<()> {
-    let production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let production = World::root(&budget1, "production", WorldKind::Production)?;
     let draft = production.fork("draft", WorldKind::Simulation)?;
     assert_eq!(draft.tenant_id(), production.tenant_id());
     assert_eq!(draft.parent(), Some(production.id()));
@@ -21,10 +22,11 @@ fn fork_keeps_parent_identity() -> Result<()> {
 
 #[test]
 fn deterministic_root_identity_repeats_for_same_metadata() -> Result<()> {
-    let first = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let first = World::root(&budget1, "production", WorldKind::Production)?;
     // Frozen with the v0.18.5 provider before selecting the pure Rust backend.
     assert_eq!(first.id().get(), 289872701731837341688523464267613260483);
-    let second = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let second = World::root(&budget1, "production", WorldKind::Production)?;
     assert_eq!(first.id(), second.id());
     assert_eq!(first.metadata(), second.metadata());
     Ok(())
@@ -32,17 +34,21 @@ fn deterministic_root_identity_repeats_for_same_metadata() -> Result<()> {
 
 #[test]
 fn deterministic_root_identity_is_tenant_scoped() -> Result<()> {
-    let tenant_one = World::root(tenant(1)?, "production", WorldKind::Production)?;
-    let tenant_two = World::root(tenant(2)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let budget2 = TenantWorldBudget::new(tenant(2)?);
+    let tenant_one = World::root(&budget1, "production", WorldKind::Production)?;
+    let tenant_two = World::root(&budget2, "production", WorldKind::Production)?;
     assert_ne!(tenant_one.id(), tenant_two.id());
     Ok(())
 }
 
 #[test]
 fn deterministic_child_identity_depends_on_parent_and_tenant() -> Result<()> {
-    let production = World::root(tenant(1)?, "production", WorldKind::Production)?;
-    let staging = World::root(tenant(1)?, "staging", WorldKind::Staging)?;
-    let other_tenant = World::root(tenant(2)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let budget2 = TenantWorldBudget::new(tenant(2)?);
+    let production = World::root(&budget1, "production", WorldKind::Production)?;
+    let staging = World::root(&budget1, "staging", WorldKind::Staging)?;
+    let other_tenant = World::root(&budget2, "production", WorldKind::Production)?;
     let production_child = production.fork("draft", WorldKind::Simulation)?;
     let repeated_child = production.fork("draft", WorldKind::Simulation)?;
     let staging_child = staging.fork("draft", WorldKind::Simulation)?;
@@ -55,16 +61,18 @@ fn deterministic_child_identity_depends_on_parent_and_tenant() -> Result<()> {
 
 #[test]
 fn deterministic_identity_changes_with_kind() -> Result<()> {
-    let simulation = World::root(tenant(1)?, "draft", WorldKind::Simulation)?;
-    let audit = World::root(tenant(1)?, "draft", WorldKind::LegalAudit)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let simulation = World::root(&budget1, "draft", WorldKind::Simulation)?;
+    let audit = World::root(&budget1, "draft", WorldKind::LegalAudit)?;
     assert_ne!(simulation.id(), audit.id());
     Ok(())
 }
 
 #[test]
 fn debug_redacts_world_operational_metadata() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     let world = World::root(
-        tenant(1)?,
+        &budget1,
         "operation-arctic-shield",
         WorldKind::MissionCapsule,
     )?;
@@ -123,7 +131,8 @@ fn deterministic_identity_separates_hash_fields() -> Result<()> {
 
 #[test]
 fn duplicate_fact_adds_are_idempotent() -> Result<()> {
-    let mut world = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut world = World::root(&budget1, "production", WorldKind::Production)?;
     world.add_fact(id(FactId::from_u128(7))?)?;
     world.add_fact(id(FactId::from_u128(7))?)?;
     assert_eq!(
@@ -135,11 +144,12 @@ fn duplicate_fact_adds_are_idempotent() -> Result<()> {
 
 #[test]
 fn fact_tracking_is_sorted_and_bounded() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     let mut facts = BTreeSet::new();
-    insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(30))?, 3)?;
-    insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(10))?, 3)?;
-    insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(20))?, 3)?;
-    insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(20))?, 3)?;
+    insert_fact_id_with_limit(&budget1, &mut facts, id(FactId::from_u128(30))?, 3)?;
+    insert_fact_id_with_limit(&budget1, &mut facts, id(FactId::from_u128(10))?, 3)?;
+    insert_fact_id_with_limit(&budget1, &mut facts, id(FactId::from_u128(20))?, 3)?;
+    insert_fact_id_with_limit(&budget1, &mut facts, id(FactId::from_u128(20))?, 3)?;
 
     assert_eq!(
         facts.iter().copied().collect::<Vec<_>>(),
@@ -150,7 +160,7 @@ fn fact_tracking_is_sorted_and_bounded() -> Result<()> {
         ]
     );
     assert_eq!(
-        insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(40))?, 3),
+        insert_fact_id_with_limit(&budget1, &mut facts, id(FactId::from_u128(40))?, 3),
         Err(SkrifheimError::TooManyFactLinks)
     );
     Ok(())
@@ -158,7 +168,8 @@ fn fact_tracking_is_sorted_and_bounded() -> Result<()> {
 
 #[test]
 fn batch_fact_tracking_sorts_deduplicates_and_merges() -> Result<()> {
-    let mut world = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut world = World::root(&budget1, "production", WorldKind::Production)?;
     world.add_fact(id(FactId::from_u128(20))?)?;
     world.add_facts(vec![
         id(FactId::from_u128(30))?,
@@ -189,11 +200,13 @@ fn batch_fact_tracking_sorts_deduplicates_and_merges() -> Result<()> {
 
 #[test]
 fn batch_fact_tracking_respects_list_limit() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     let mut facts = BTreeSet::from([id(FactId::from_u128(10))?, id(FactId::from_u128(20))?]);
     let original = facts.clone();
 
     assert_eq!(
         merge_fact_ids(
+            &budget1,
             &mut facts,
             vec![id(FactId::from_u128(30))?, id(FactId::from_u128(40))?],
             3
@@ -206,6 +219,7 @@ fn batch_fact_tracking_respects_list_limit() -> Result<()> {
 
 #[test]
 fn batch_fact_tracking_rejects_oversized_input_before_sorting() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     let mut facts = BTreeSet::new();
     let mut incoming = Vec::new();
     for index in 1..=4 {
@@ -213,7 +227,7 @@ fn batch_fact_tracking_rejects_oversized_input_before_sorting() -> Result<()> {
     }
 
     assert_eq!(
-        merge_fact_ids(&mut facts, incoming, 3),
+        merge_fact_ids(&budget1, &mut facts, incoming, 3),
         Err(SkrifheimError::TooManyFactLinks)
     );
     Ok(())
@@ -221,7 +235,8 @@ fn batch_fact_tracking_rejects_oversized_input_before_sorting() -> Result<()> {
 
 #[test]
 fn branch_fact_sets_are_isolated_from_parent() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.add_fact(id(FactId::from_u128(7))?)?;
     let mut draft = production.fork("draft", WorldKind::Simulation)?;
     draft.add_fact(id(FactId::from_u128(8))?)?;
@@ -251,9 +266,10 @@ fn branch_fact_sets_are_isolated_from_parent() -> Result<()> {
 
 #[test]
 fn diff_requires_direct_child_relationship() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.add_fact(id(FactId::from_u128(7))?)?;
-    let unrelated = World::root(tenant(1)?, "unrelated", WorldKind::Simulation)?;
+    let unrelated = World::root(&budget1, "unrelated", WorldKind::Simulation)?;
     assert_eq!(
         WorldDiff::between(&production, &unrelated),
         Err(SkrifheimError::InvalidWorldDiff)
@@ -263,8 +279,10 @@ fn diff_requires_direct_child_relationship() -> Result<()> {
 
 #[test]
 fn diff_requires_same_tenant() -> Result<()> {
-    let production = World::root(tenant(1)?, "production", WorldKind::Production)?;
-    let other_tenant = World::root(tenant(2)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let budget2 = TenantWorldBudget::new(tenant(2)?);
+    let production = World::root(&budget1, "production", WorldKind::Production)?;
+    let other_tenant = World::root(&budget2, "production", WorldKind::Production)?;
     assert_eq!(
         WorldDiff::between(&production, &other_tenant),
         Err(SkrifheimError::InvalidWorldDiff)
@@ -274,7 +292,8 @@ fn diff_requires_same_tenant() -> Result<()> {
 
 #[test]
 fn diff_returns_delta_against_parent() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.add_fact(id(FactId::from_u128(7))?)?;
     let mut child = production.fork("child", WorldKind::Simulation)?;
     child.add_fact(id(FactId::from_u128(7))?)?;
@@ -288,7 +307,8 @@ fn diff_returns_delta_against_parent() -> Result<()> {
 
 #[test]
 fn promotion_preflight_allows_clean_child() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.add_fact(id(FactId::from_u128(7))?)?;
     let mut child = production.fork("review", WorldKind::Staging)?;
     child.add_fact(id(FactId::from_u128(8))?)?;
@@ -308,8 +328,9 @@ fn promotion_preflight_allows_clean_child() -> Result<()> {
 
 #[test]
 fn promotion_preflight_rejects_non_child_relationship() -> Result<()> {
-    let production = World::root(tenant(1)?, "production", WorldKind::Production)?;
-    let unrelated = World::root(tenant(1)?, "unrelated", WorldKind::Staging)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let production = World::root(&budget1, "production", WorldKind::Production)?;
+    let unrelated = World::root(&budget1, "unrelated", WorldKind::Staging)?;
 
     assert_eq!(
         production.promotion_preflight(&unrelated),
@@ -320,7 +341,8 @@ fn promotion_preflight_rejects_non_child_relationship() -> Result<()> {
 
 #[test]
 fn promotion_preflight_detects_fact_added_and_hidden() -> Result<()> {
-    let production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let production = World::root(&budget1, "production", WorldKind::Production)?;
     let mut child = production.fork("review", WorldKind::Staging)?;
     child.add_fact(id(FactId::from_u128(8))?)?;
     child.hide_fact(id(FactId::from_u128(8))?)?;
@@ -339,7 +361,8 @@ fn promotion_preflight_detects_fact_added_and_hidden() -> Result<()> {
 
 #[test]
 fn promotion_preflight_detects_reintroduced_hidden_fact() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.hide_fact(id(FactId::from_u128(7))?)?;
     let mut child = production.fork("review", WorldKind::Staging)?;
     child.add_fact(id(FactId::from_u128(7))?)?;
@@ -358,7 +381,8 @@ fn promotion_preflight_detects_reintroduced_hidden_fact() -> Result<()> {
 
 #[test]
 fn rollback_preflight_reports_inverse_delta() -> Result<()> {
-    let mut production = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let mut production = World::root(&budget1, "production", WorldKind::Production)?;
     production.add_fact(id(FactId::from_u128(7))?)?;
     let mut child = production.fork("review", WorldKind::Staging)?;
     child.add_fact(id(FactId::from_u128(8))?)?;
@@ -380,40 +404,43 @@ fn rollback_preflight_reports_inverse_delta() -> Result<()> {
 
 #[test]
 fn root_rejects_invalid_world_names() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     assert_eq!(
-        World::root(tenant(1)?, "", WorldKind::Production),
-        Err(SkrifheimError::InvalidWorldName)
+        World::root(&budget1, "", WorldKind::Production).err(),
+        Some(SkrifheimError::InvalidWorldName)
     );
     assert_eq!(
-        World::root(tenant(1)?, "production\nbad", WorldKind::Production),
-        Err(SkrifheimError::InvalidWorldName)
+        World::root(&budget1, "production\nbad", WorldKind::Production).err(),
+        Some(SkrifheimError::InvalidWorldName)
     );
     assert_eq!(
-        World::root(tenant(1)?, "production bad", WorldKind::Production),
-        Err(SkrifheimError::InvalidWorldName)
+        World::root(&budget1, "production bad", WorldKind::Production).err(),
+        Some(SkrifheimError::InvalidWorldName)
     );
     assert_eq!(
-        World::root(tenant(1)?, "../production", WorldKind::Production),
-        Err(SkrifheimError::InvalidWorldName)
+        World::root(&budget1, "../production", WorldKind::Production).err(),
+        Some(SkrifheimError::InvalidWorldName)
     );
     Ok(())
 }
 
 #[test]
 fn root_rejects_overlong_world_names() -> Result<()> {
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
     let name = String::from_utf8(vec![b'a'; WORLD_NAME_MAX_BYTES + 1])
         .map_err(|_| SkrifheimError::InvalidWorldName)?;
     assert_eq!(
-        World::root(tenant(1)?, name, WorldKind::Production),
-        Err(SkrifheimError::InvalidWorldName)
+        World::root(&budget1, name, WorldKind::Production).err(),
+        Some(SkrifheimError::InvalidWorldName)
     );
     Ok(())
 }
 
 #[test]
 fn diff_and_preflights_require_distinct_direct_child_metadata() -> Result<()> {
-    let parent = World::root(tenant(1)?, "production", WorldKind::Production)?;
-    let mut same = parent.clone();
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let parent = World::root(&budget1, "production", WorldKind::Production)?;
+    let mut same = World::root(&budget1, "production", WorldKind::Production)?;
     same.add_fact(id(FactId::from_u128(1))?)?;
     assert_eq!(
         parent.diff_to_child(&same),
@@ -438,7 +465,8 @@ fn diff_and_preflights_require_distinct_direct_child_metadata() -> Result<()> {
 
 #[test]
 fn descending_overlay_and_conflict_budget_are_bounded() -> Result<()> {
-    let parent = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let budget1 = TenantWorldBudget::new(tenant(1)?);
+    let parent = World::root(&budget1, "production", WorldKind::Production)?;
     let mut child = parent.fork("child", WorldKind::Simulation)?;
     for n in (1..=WORLD_CONFLICT_MAX_ITEMS).rev() {
         let fact = id(FactId::from_u128(n as u128))?;

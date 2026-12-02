@@ -2,6 +2,7 @@
 name = "skrifheim-audit"
 description = "Identity and audit-event model for skrifheim."
 version.workspace = true
+publish.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

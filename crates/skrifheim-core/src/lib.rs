@@ -309,6 +309,7 @@ pub enum SkrifheimError {
     MissingFactField(&'static str),
     DuplicateEvidence,
     DuplicateFactLink,
+    WorldBudgetExceeded,
     TooManyFactLinks,
     ValueTooLarge,
     InvalidSignatureEnvelope(&'static str),
@@ -347,6 +348,7 @@ impl fmt::Display for SkrifheimError {
             Self::MissingFactField(field) => write!(f, "fact builder is missing field: {field}"),
             Self::DuplicateEvidence => write!(f, "fact evidence must not contain duplicates"),
             Self::DuplicateFactLink => write!(f, "fact links must not contain duplicates"),
+            Self::WorldBudgetExceeded => write!(f, "world budget exceeded"),
             Self::TooManyFactLinks => write!(f, "fact link list is too large"),
             Self::ValueTooLarge => write!(f, "fact value is too large"),
             Self::InvalidSignatureEnvelope(reason) => {
@@ -395,6 +397,7 @@ impl SkrifheimError {
             Self::DuplicateSignatureSigner => "invalid signature set",
             Self::DuplicateEvidence => "invalid fact",
             Self::DuplicateFactLink => "invalid fact",
+            Self::WorldBudgetExceeded => "world budget exceeded",
             Self::TooManyFactLinks => "invalid fact",
             Self::ValueTooLarge => "invalid fact",
             Self::InvalidSignatureLength => "invalid signature length",

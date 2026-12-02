@@ -7,6 +7,11 @@ Status: policy
 Regular implementation commits are allowed locally. Pushes are left to the
 maintainer. Tags are never created or pushed unless explicitly requested.
 
+Development tags are GitHub source checkpoints, not crates.io releases.
+Workspace packages disable registry publication. Rust APIs can change between
+checkpoints; document migrations rather than retaining insecure shims.
+This policy does not preclude future binary or container distribution.
+
 ## Version Stop
 
 1. Confirm the version scope in `docs/VERSION_PLAN.md`.

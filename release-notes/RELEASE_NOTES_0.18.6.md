@@ -1,6 +1,6 @@
 # skrifheim v0.18.6
 
-Status: implementation candidate; first pentest remediation; independent retest pending.
+Status: implementation candidate; follow-up remediation; independent retest pending.
 
 - Fixed Unix storage opens using the wrong Linux no-follow flag on AArch64.
   The Unix host uses only a constant from the already locked libc crate.
@@ -41,3 +41,30 @@ Report on `6b085df`, SHA-256:
 The four deployment blockers remain: unauthenticated storage, caller-supplied
 planner inputs, trusted ancestor directories, and no durable revision CAS or
 external freshness anchor. None is claimed fixed. No change to release steps.
+
+## Follow-up pentest
+
+The retest of `debea41` confirmed F-01 through F-07, subject to the documented
+memory limitations. Report SHA-256:
+`a31ccacd04c0587f2d35c2ac470e8fa212a7c31c45c10120d9fc283a2ff42d48`.
+
+- R-01: every root borrows a tenant budget and every fork inherits it.
+  Hard maxima are 256 live world handles and 32,768 tracked references per
+  scope, with 8,192 references per added or hidden set. Hosts may lower the
+  scope limits. Batches charge only new members; failure leaves the overlay
+  and quota unchanged. Dropping a world returns its charges. World is no
+  longer cloneable. Bounds limit exposure; BTreeSet allocation is not
+  fallible and these counts are not byte or process-wide memory guarantees.
+  Trusted callers own one single-threaded budget per tenant. A durable/shared
+  registry and service-wide limits remain required before untrusted ingress.
+- N-01: maintainer decision: keep v0.18.6 as a GitHub source checkpoint,
+  not a registry patch release. Cargo publication is disabled for all project
+  packages. No version renumbering, insecure shim, RSS gate or new release step.
+
+**Source migration:** move owned strings and byte vectors into `Value::text`
+and `Value::bytes`. Move or borrow values, facts, builders and worlds rather
+than cloning them; do not compare plaintext values or extract secret bytes via
+callbacks. Create `TenantWorldBudget::new(tenant_id)` at tenant scope and pass
+a reference to `World::root`; fork from the parent. Use ordered iteration or
+membership queries on the fact sets rather than indexing a slice. Pin a
+reviewed commit when consuming source, and migrate explicitly between tags.

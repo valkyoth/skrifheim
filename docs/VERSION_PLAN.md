@@ -1723,7 +1723,9 @@ Deliverables:
   pages, or another bounded structure instead of cloned million-item vectors
   for production world heads,
 - per-world and per-tenant aggregate limits for overlay size, mutation rate,
-  pending promotion size, and branch/fork fanout,
+  pending promotion size, and branch/fork fanout; bind accounting to the
+  authenticated tenant across roots/sessions, include temporary outputs and
+  enforce a service-wide memory budget before exposing world mutations,
 - tests for divergent clones with the same `WorldId`, lost-update rejection,
   stale fork-base rejection, same-ID/different-state diff rejection, CAS head
   advancement, permutation-stable merge output, identical `WorldRevisionId`

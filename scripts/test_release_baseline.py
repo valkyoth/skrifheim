@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import os
@@ -11,6 +12,14 @@ from release_evidence import completed_steps, public_text, validate_bom
 
 
 class Evidence(unittest.TestCase):
+    def test_source_checkpoints_are_not_registry_releases(self):
+        for manifest in ("Cargo.toml", "crates/skrifheim-fuzz/Cargo.toml"):
+            metadata = json.loads(subprocess.check_output(
+                ["cargo", "metadata", "--locked", "--format-version", "1", "--no-deps",
+                 "--manifest-path", manifest], cwd=ROOT))
+            for package in metadata["packages"]:
+                self.assertEqual(package["publish"], [], package["name"])
+
     def test_graphs_with_ci_color(self):
         with patch.dict(os.environ, {"CARGO_TERM_COLOR": "always"}):
             for profile in PROFILES:

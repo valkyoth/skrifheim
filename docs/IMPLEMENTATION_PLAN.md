@@ -186,7 +186,11 @@ Planned digest strength profiles are:
 Storage and orchestration must enforce tenant-level aggregate world budgets,
 including maximum world count and total tracked fact references across all
 world overlays. Per-world list bounds are not a substitute for tenant quota
-enforcement.
+enforcement. The v0.18.6 in-memory scope bounds reference counts, not RSS.
+Trusted orchestration must own one scope per tenant, never per request;
+separate scopes or processes do not coordinate. Before exposing mutations,
+v0.20.5 must bind accounting to authenticated tenants and bound aggregate
+memory across concurrent tenants, including temporary diff/preflight outputs.
 
 Stable world identity must not be confused with mutable world state.
 `WorldId` identifies a branch; `WorldRevisionId` identifies an immutable

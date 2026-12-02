@@ -28,7 +28,8 @@ pub struct WorldDiff {
 
 impl WorldDiff {
     pub fn between(from: &World, to: &World) -> Result<Self> {
-        if from.tenant_id() != to.tenant_id()
+        if !core::ptr::eq(from.budget, to.budget)
+            || from.tenant_id() != to.tenant_id()
             || from.id() == to.id()
             || to.parent() != Some(from.id())
             || from.depth().checked_add(1) != Some(to.depth())

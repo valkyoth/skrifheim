@@ -35,7 +35,8 @@ database primitives.
 The latest signed milestone is `v0.18.5`. The current implementation,
 `v0.18.6`, establishes the [portability baseline](docs/portability.md).
 The Windows storage adapter is intentionally unavailable.
-It is not a usable database engine.
+Development tags are source checkpoints, not crates.io releases or promises of
+Rust API compatibility. It is not a usable database engine.
 
 `skrifheim` is licensed under the European Union Public Licence 1.2.
 
