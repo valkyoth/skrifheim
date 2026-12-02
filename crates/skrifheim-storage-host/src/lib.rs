@@ -18,9 +18,9 @@ pub use segment::{
 };
 #[cfg(unix)]
 pub use wal::{
-    DurabilityMode, WAL_FILE_MAX_BYTES, WAL_FILE_MAX_FRAMES, WalAppendOptions, WalAppendOutcome,
-    WalCommitStatus, WalFileError, WalFileFrame, WalFileLimits, WalFileReader, WalFileWriter,
-    WalReceipt, WalTransactionOutcome,
+    DurabilityMode, WAL_FILE_MAX_BYTES, WAL_FILE_MAX_FRAMES, WAL_READER_DEFAULT_BODY_BYTES,
+    WalAppendOptions, WalAppendOutcome, WalCommitStatus, WalFileError, WalFileFrame, WalFileLimits,
+    WalFileReader, WalFileWriter, WalReceipt, WalTransactionOutcome,
 };
 
 #[cfg(all(unix, test))]

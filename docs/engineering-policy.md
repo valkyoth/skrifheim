@@ -164,9 +164,9 @@ Current external dependency exceptions:
 - Crate: `sanitization` `2.2.0`
 - Update review: the wipe module is unchanged from 2.1.0; the admitted
   feature set remains alloc-only.
-  Used by: `skrifheim-crypto`
-  Scope: `SecretBytes` clear-on-drop heap secret storage for memory-secrecy
-  scaffolding.
+  Used by: `skrifheim-crypto`, the software provider and `skrifheim-core`.
+  Scope: clear-on-drop owned buffers, including heap fact payloads before a
+  label is known. No new package, platform feature or raw access API.
   Reason: secret cleanup requires a compiler-resistant volatile wipe boundary
   that safe local Rust cannot provide by itself.
   Why not local: implementing the wipe backend locally would require adding an

@@ -126,20 +126,23 @@ fn duplicate_fact_adds_are_idempotent() -> Result<()> {
     let mut world = World::root(tenant(1)?, "production", WorldKind::Production)?;
     world.add_fact(id(FactId::from_u128(7))?)?;
     world.add_fact(id(FactId::from_u128(7))?)?;
-    assert_eq!(world.added_facts(), &[id(FactId::from_u128(7))?]);
+    assert_eq!(
+        world.added_facts().iter().copied().collect::<Vec<_>>(),
+        &[id(FactId::from_u128(7))?]
+    );
     Ok(())
 }
 
 #[test]
 fn fact_tracking_is_sorted_and_bounded() -> Result<()> {
-    let mut facts = Vec::new();
+    let mut facts = BTreeSet::new();
     insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(30))?, 3)?;
     insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(10))?, 3)?;
     insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(20))?, 3)?;
     insert_fact_id_with_limit(&mut facts, id(FactId::from_u128(20))?, 3)?;
 
     assert_eq!(
-        facts,
+        facts.iter().copied().collect::<Vec<_>>(),
         vec![
             id(FactId::from_u128(10))?,
             id(FactId::from_u128(20))?,
@@ -170,7 +173,7 @@ fn batch_fact_tracking_sorts_deduplicates_and_merges() -> Result<()> {
     ])?;
 
     assert_eq!(
-        world.added_facts(),
+        world.added_facts().iter().copied().collect::<Vec<_>>(),
         &[
             id(FactId::from_u128(10))?,
             id(FactId::from_u128(20))?,
@@ -178,7 +181,7 @@ fn batch_fact_tracking_sorts_deduplicates_and_merges() -> Result<()> {
         ]
     );
     assert_eq!(
-        world.hidden_facts(),
+        world.hidden_facts().iter().copied().collect::<Vec<_>>(),
         &[id(FactId::from_u128(70))?, id(FactId::from_u128(90))?,]
     );
     Ok(())
@@ -186,7 +189,8 @@ fn batch_fact_tracking_sorts_deduplicates_and_merges() -> Result<()> {
 
 #[test]
 fn batch_fact_tracking_respects_list_limit() -> Result<()> {
-    let mut facts = vec![id(FactId::from_u128(10))?, id(FactId::from_u128(20))?];
+    let mut facts = BTreeSet::from([id(FactId::from_u128(10))?, id(FactId::from_u128(20))?]);
+    let original = facts.clone();
 
     assert_eq!(
         merge_fact_ids(
@@ -196,12 +200,13 @@ fn batch_fact_tracking_respects_list_limit() -> Result<()> {
         ),
         Err(SkrifheimError::TooManyFactLinks)
     );
+    assert_eq!(facts, original);
     Ok(())
 }
 
 #[test]
 fn batch_fact_tracking_rejects_oversized_input_before_sorting() -> Result<()> {
-    let mut facts = Vec::new();
+    let mut facts = BTreeSet::new();
     let mut incoming = Vec::new();
     for index in 1..=4 {
         incoming.push(id(FactId::from_u128(index))?);
@@ -221,10 +226,26 @@ fn branch_fact_sets_are_isolated_from_parent() -> Result<()> {
     let mut draft = production.fork("draft", WorldKind::Simulation)?;
     draft.add_fact(id(FactId::from_u128(8))?)?;
     draft.hide_fact(id(FactId::from_u128(7))?)?;
-    assert_eq!(production.added_facts(), &[id(FactId::from_u128(7))?]);
-    assert_eq!(production.hidden_facts(), &[]);
-    assert_eq!(draft.added_facts(), &[id(FactId::from_u128(8))?]);
-    assert_eq!(draft.hidden_facts(), &[id(FactId::from_u128(7))?]);
+    assert_eq!(
+        production.added_facts().iter().copied().collect::<Vec<_>>(),
+        &[id(FactId::from_u128(7))?]
+    );
+    assert_eq!(
+        production
+            .hidden_facts()
+            .iter()
+            .copied()
+            .collect::<Vec<_>>(),
+        &[]
+    );
+    assert_eq!(
+        draft.added_facts().iter().copied().collect::<Vec<_>>(),
+        &[id(FactId::from_u128(8))?]
+    );
+    assert_eq!(
+        draft.hidden_facts().iter().copied().collect::<Vec<_>>(),
+        &[id(FactId::from_u128(7))?]
+    );
     Ok(())
 }
 
@@ -385,6 +406,56 @@ fn root_rejects_overlong_world_names() -> Result<()> {
     assert_eq!(
         World::root(tenant(1)?, name, WorldKind::Production),
         Err(SkrifheimError::InvalidWorldName)
+    );
+    Ok(())
+}
+
+#[test]
+fn diff_and_preflights_require_distinct_direct_child_metadata() -> Result<()> {
+    let parent = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let mut same = parent.clone();
+    same.add_fact(id(FactId::from_u128(1))?)?;
+    assert_eq!(
+        parent.diff_to_child(&same),
+        Err(SkrifheimError::InvalidWorldDiff)
+    );
+    assert_eq!(
+        parent.promotion_preflight(&same),
+        Err(SkrifheimError::InvalidWorldDiff)
+    );
+    assert_eq!(
+        parent.rollback_preflight(&same),
+        Err(SkrifheimError::InvalidWorldDiff)
+    );
+    let mut child = parent.fork("child", WorldKind::Simulation)?;
+    child.metadata.depth = 0;
+    assert_eq!(
+        parent.diff_to_child(&child),
+        Err(SkrifheimError::InvalidWorldDiff)
+    );
+    Ok(())
+}
+
+#[test]
+fn descending_overlay_and_conflict_budget_are_bounded() -> Result<()> {
+    let parent = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    let mut child = parent.fork("child", WorldKind::Simulation)?;
+    for n in (1..=WORLD_CONFLICT_MAX_ITEMS).rev() {
+        let fact = id(FactId::from_u128(n as u128))?;
+        child.add_fact(fact)?;
+        child.hide_fact(fact)?;
+    }
+    assert_eq!(child.added_facts().first().copied(), FactId::from_u128(1));
+    assert_eq!(
+        parent.promotion_preflight(&child)?.conflicts.len(),
+        WORLD_CONFLICT_MAX_ITEMS
+    );
+    let extra = id(FactId::from_u128(WORLD_CONFLICT_MAX_ITEMS as u128 + 1))?;
+    child.add_fact(extra)?;
+    child.hide_fact(extra)?;
+    assert_eq!(
+        parent.rollback_preflight(&child),
+        Err(SkrifheimError::TooManyFactLinks)
     );
     Ok(())
 }

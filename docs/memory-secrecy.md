@@ -4,8 +4,7 @@ v0.18.3 adds purpose-specific non-clone key/plaintext owners in the optional
 software provider, with no public generic secret-retention closures. Their
 contract, temporary upstream private-state cleanup exception and residue
 non-claims are in [Crypto Provider Contract](crypto-provider-contract.md).
-The earlier `SecretBytes` callback API remains scaffold-only and is not used
-by production-provider paths.
+The public `SecretBytes` callback APIs were removed in v0.18.6.
 
 Status: scaffolded in `v0.12.0`
 
@@ -22,7 +21,7 @@ It is intentionally narrow:
 - non-empty and bounded by `SECRET_VALUE_MAX_BYTES`,
 - no `Clone`, `PartialEq`, or `Eq`,
 - redacted `Debug`,
-- closure-only read access through `with_secret`,
+- no public read callback or byte accessor,
 - explicit `clear_secret` and `into_cleared`,
 - clear-on-drop storage through the admitted `sanitization` crate.
 
@@ -34,6 +33,13 @@ storage instead of creating a duplicate plaintext allocation.
 The wrapper is not a key manager, KMS client, HSM handle, memory-locking
 system, or cryptographic verifier. It is the in-process ownership rule that
 future key and secret APIs must use before durable encryption paths exist.
+
+Owned fact text and byte payloads use the same alloc-only wipe boundary even
+before a classification label is chosen. Move a string or byte vector into
+`Value::text` or `Value::bytes`; the builder checks allocation capacity against
+the fact budget. The wrappers expose no raw contents. Values, builders and
+facts do not implement Clone, and values do not implement ordinary equality.
+This does not erase caller-held copies or guarantee erasure of inline scalars.
 
 ## Dependency Admission
 

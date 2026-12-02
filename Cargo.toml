@@ -26,6 +26,7 @@ repository = "https://github.com/valkyoth/skrifheim"
 rust-version = "1.100"
 
 [workspace.lints.rust]
+unsafe_code = "forbid"
 unsafe_op_in_unsafe_fn = "forbid"
 unused_must_use = "deny"
 

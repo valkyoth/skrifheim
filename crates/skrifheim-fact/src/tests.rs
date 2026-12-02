@@ -109,7 +109,7 @@ fn builder_constructs_valid_fact() -> Result<()> {
 
 #[test]
 fn debug_redacts_fact_payload_and_label_tokens() -> Result<()> {
-    let builder = base_builder()?.object(Value::Text(String::from("classified payload")))?;
+    let builder = base_builder()?.object(Value::text(String::from("classified payload")))?;
     let builder_debug = alloc::format!("{builder:?}");
     let fact = builder.build()?;
     let fact_debug = alloc::format!("{fact:?}");
@@ -287,14 +287,27 @@ fn builder_rejects_incremental_evidence_before_unbounded_growth() -> Result<()> 
 fn validation_rejects_oversized_text_objects() -> Result<()> {
     let oversized = String::from_utf8(vec![b'a'; FACT_OBJECT_MAX_BYTES + 1])
         .map_err(|_| SkrifheimError::ValueTooLarge)?;
-    let result = base_builder()?.object(Value::Text(oversized));
+    let result = base_builder()?.object(Value::text(oversized));
     assert!(matches!(result, Err(SkrifheimError::ValueTooLarge)));
     Ok(())
 }
 
 #[test]
 fn validation_rejects_oversized_byte_objects() -> Result<()> {
-    let result = base_builder()?.object(Value::Bytes(vec![1; FACT_OBJECT_MAX_BYTES + 1]));
+    let result = base_builder()?.object(Value::bytes(vec![1; FACT_OBJECT_MAX_BYTES + 1]));
     assert!(matches!(result, Err(SkrifheimError::ValueTooLarge)));
+    Ok(())
+}
+
+#[test]
+fn guarded_payload_checks_allocation_not_just_initialized_length() -> Result<()> {
+    let mut bytes = Vec::with_capacity(FACT_OBJECT_MAX_BYTES + 1);
+    bytes.push(1);
+    assert!(matches!(
+        base_builder()?.object(Value::bytes(bytes)),
+        Err(SkrifheimError::ValueTooLarge)
+    ));
+    base_builder()?.object(Value::text(String::new()))?;
+    base_builder()?.object(Value::bytes(vec![0; FACT_OBJECT_MAX_BYTES]))?;
     Ok(())
 }

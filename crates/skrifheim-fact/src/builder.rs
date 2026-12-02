@@ -6,9 +6,11 @@ use skrifheim_core::{
 };
 use skrifheim_crypto::SignatureSet;
 
-use crate::{Confidence, FACT_LINK_LIST_MAX_ITEMS, Fact, validate_object_size};
+use crate::{Confidence, FACT_LINK_LIST_MAX_ITEMS, Fact};
 
-#[derive(Clone)]
+/// ```compile_fail
+/// fn duplicate(builder: skrifheim_fact::FactBuilder) { let _ = builder.clone(); }
+/// ```
 pub struct FactBuilder {
     id: Option<FactId>,
     world_id: Option<WorldId>,
@@ -112,7 +114,7 @@ impl FactBuilder {
     }
 
     pub fn object(mut self, object: Value) -> Result<Self> {
-        validate_object_size(&object)?;
+        object.validate_heap_budget()?;
         self.object = Some(object);
         Ok(self)
     }

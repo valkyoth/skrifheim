@@ -61,6 +61,16 @@ class Evidence(unittest.TestCase):
             crypto = "check_crypto_provider_boundary.sh"
             guard(security)
             guard(crypto)
+            # Verify the CLI target itself rejects an unsafe declaration without the grep guard.
+            cli = root / "crates/skrifheim/src/main.rs"
+            with cli.open("a") as source:
+                source.write("\nunsafe fn forbidden_cli_fixture() {}\n")
+            result = subprocess.run(["cargo", "check", "--locked", "--color", "never", "--manifest-path",
+                                     root / "Cargo.toml", "-p", "skrifheim", "--bin", "skrifheim"],
+                                    cwd=ROOT, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("declaration of an `unsafe` function", result.stderr)
+            shutil.copyfile(ROOT / "crates/skrifheim/src/main.rs", cli)
             fixture = root / "crates/skrifheim/src/negative_fixture.rs"
             fixture.write_text("unsafe fn not_admitted() {}\n")
             guard(security, "unsafe code is not allowed")

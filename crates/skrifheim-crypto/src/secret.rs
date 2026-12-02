@@ -6,6 +6,17 @@ use skrifheim_core::{Result, SkrifheimError};
 
 pub const SECRET_VALUE_MAX_BYTES: usize = 64 * 1024;
 
+/// No public callback can retain a copy of the guarded allocation.
+/// ```compile_fail
+/// fn retain(s: &skrifheim_crypto::SecretBytes) -> Vec<u8> {
+///     s.with_secret(|bytes| bytes.to_vec())
+/// }
+/// ```
+/// ```compile_fail
+/// fn retain(s: &skrifheim_crypto::SecretBytes) -> Result<Vec<u8>, ()> {
+///     s.try_with_secret(|bytes| Ok(bytes.to_vec()))
+/// }
+/// ```
 pub struct SecretBytes {
     bytes: SecretVec,
 }
@@ -41,25 +52,6 @@ impl SecretBytes {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.bytes.is_empty()
-    }
-
-    /// Temporarily exposes the secret to a closure.
-    ///
-    /// The closure must not copy, return, log, format, cache, or otherwise
-    /// retain bytes derived from the provided slice. Any returned value `R`
-    /// must be non-secret metadata, a verification result, or an error/status
-    /// value. Use this only for operations that consume the slice in-place
-    /// while it is borrowed.
-    pub fn with_secret<R>(&self, inspect: impl FnOnce(&[u8]) -> R) -> R {
-        self.bytes.with_secret(inspect)
-    }
-
-    /// Fallible form of [`Self::with_secret`] with the same no-retention rule.
-    pub fn try_with_secret<R, E>(
-        &self,
-        inspect: impl FnOnce(&[u8]) -> core::result::Result<R, E>,
-    ) -> core::result::Result<R, E> {
-        self.bytes.with_secret(inspect)
     }
 
     pub fn clear_secret(&mut self) {

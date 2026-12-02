@@ -257,7 +257,7 @@ Current controls:
 
 - no secrets in logs or panic text,
 - secret buffers cleaned with the project-approved `sanitization` crate,
-- raw secret byte access only through closure-scoped APIs,
+- no public raw-byte callbacks on secret owners; provider internals use scoped access,
 - rejected owned secret buffers clear before drop,
 - secret wrappers must not derive `Debug`, `Clone`, `PartialEq`, or `Eq`.
 

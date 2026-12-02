@@ -3,7 +3,7 @@
 
 extern crate alloc;
 
-use alloc::{string::String, vec::Vec};
+use alloc::{collections::BTreeSet, string::String, vec::Vec};
 use core::fmt;
 use skrifheim_core::{FactId, Result, SkrifheimError, TenantId, WorldId};
 
@@ -16,6 +16,7 @@ pub use diff::{
 #[cfg(test)]
 mod tests;
 
+pub const WORLD_CONFLICT_MAX_ITEMS: usize = 4096;
 pub const WORLD_NAME_MAX_BYTES: usize = 256;
 pub const WORLD_FACT_LIST_MAX_ITEMS: usize = 1_000_000;
 
@@ -137,8 +138,8 @@ impl WorldMetadata {
 #[derive(Clone, Eq, PartialEq)]
 pub struct World {
     metadata: WorldMetadata,
-    added_facts: Vec<FactId>,
-    hidden_facts: Vec<FactId>,
+    added_facts: BTreeSet<FactId>,
+    hidden_facts: BTreeSet<FactId>,
 }
 
 impl fmt::Debug for World {
@@ -160,8 +161,8 @@ impl World {
     pub fn root(tenant_id: TenantId, name: impl Into<String>, kind: WorldKind) -> Result<Self> {
         Ok(Self {
             metadata: WorldMetadata::root(tenant_id, name, kind)?,
-            added_facts: Vec::new(),
-            hidden_facts: Vec::new(),
+            added_facts: BTreeSet::new(),
+            hidden_facts: BTreeSet::new(),
         })
     }
 
@@ -172,8 +173,8 @@ impl World {
     pub fn fork(&self, name: impl Into<String>, kind: WorldKind) -> Result<Self> {
         Ok(Self {
             metadata: WorldMetadata::child(&self.metadata, name, kind)?,
-            added_facts: Vec::new(),
-            hidden_facts: Vec::new(),
+            added_facts: BTreeSet::new(),
+            hidden_facts: BTreeSet::new(),
         })
     }
 
@@ -213,12 +214,12 @@ impl World {
     }
 
     #[must_use]
-    pub fn added_facts(&self) -> &[FactId] {
+    pub fn added_facts(&self) -> &BTreeSet<FactId> {
         &self.added_facts
     }
 
     #[must_use]
-    pub fn hidden_facts(&self) -> &[FactId] {
+    pub fn hidden_facts(&self) -> &BTreeSet<FactId> {
         &self.hidden_facts
     }
 
@@ -251,79 +252,39 @@ impl World {
     }
 }
 
-fn insert_fact_id(values: &mut Vec<FactId>, fact_id: FactId) -> Result<()> {
+fn insert_fact_id(values: &mut BTreeSet<FactId>, fact_id: FactId) -> Result<()> {
     insert_fact_id_with_limit(values, fact_id, WORLD_FACT_LIST_MAX_ITEMS)
 }
 
 fn insert_fact_id_with_limit(
-    values: &mut Vec<FactId>,
+    values: &mut BTreeSet<FactId>,
     fact_id: FactId,
     max_items: usize,
 ) -> Result<()> {
-    match values.binary_search(&fact_id) {
-        Ok(_) => Ok(()),
-        Err(index) => {
-            if values.len() >= max_items {
-                return Err(SkrifheimError::TooManyFactLinks);
-            }
-            values.insert(index, fact_id);
-            Ok(())
-        }
+    if values.len() >= max_items && !values.contains(&fact_id) {
+        return Err(SkrifheimError::TooManyFactLinks);
     }
+    values.insert(fact_id);
+    Ok(())
 }
 
 fn merge_fact_ids(
-    values: &mut Vec<FactId>,
+    values: &mut BTreeSet<FactId>,
     mut incoming: Vec<FactId>,
     max_items: usize,
 ) -> Result<()> {
-    if incoming.is_empty() {
-        return Ok(());
-    }
     if incoming.len() > max_items {
         return Err(SkrifheimError::TooManyFactLinks);
     }
     incoming.sort_unstable();
     incoming.dedup();
-
-    let capacity = core::cmp::min(max_items, values.len().saturating_add(incoming.len()));
-    let mut merged = Vec::with_capacity(capacity);
-    let mut left = 0;
-    let mut right = 0;
-    while left < values.len() && right < incoming.len() {
-        match values[left].cmp(&incoming[right]) {
-            core::cmp::Ordering::Less => {
-                push_merged_fact(&mut merged, values[left], max_items)?;
-                left += 1;
-            }
-            core::cmp::Ordering::Equal => {
-                push_merged_fact(&mut merged, values[left], max_items)?;
-                left += 1;
-                right += 1;
-            }
-            core::cmp::Ordering::Greater => {
-                push_merged_fact(&mut merged, incoming[right], max_items)?;
-                right += 1;
-            }
-        }
-    }
-    while left < values.len() {
-        push_merged_fact(&mut merged, values[left], max_items)?;
-        left += 1;
-    }
-    while right < incoming.len() {
-        push_merged_fact(&mut merged, incoming[right], max_items)?;
-        right += 1;
-    }
-    *values = merged;
-    Ok(())
-}
-
-fn push_merged_fact(values: &mut Vec<FactId>, fact_id: FactId, max_items: usize) -> Result<()> {
-    if values.len() >= max_items {
+    incoming.retain(|id| !values.contains(id));
+    if incoming.len() > max_items.saturating_sub(values.len()) {
         return Err(SkrifheimError::TooManyFactLinks);
     }
-    values.push(fact_id);
+    for id in incoming {
+        values.insert(id);
+    }
     Ok(())
 }
 

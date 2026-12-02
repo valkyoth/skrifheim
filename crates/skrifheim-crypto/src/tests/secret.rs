@@ -2,16 +2,11 @@ use super::*;
 use alloc::{vec, vec::Vec};
 
 #[test]
-fn secret_bytes_wraps_and_exposes_only_through_closure() -> Result<()> {
+fn secret_bytes_reports_only_length_and_clear_state() -> Result<()> {
     let secret = SecretBytes::from_slice(b"tenant-key-material")?;
 
     assert_eq!(secret.len(), 19);
     assert!(!secret.is_empty());
-    assert_eq!(secret.with_secret(|bytes| bytes[0]), b't');
-    assert_eq!(
-        secret.try_with_secret::<_, ()>(|bytes| Ok(bytes.len())),
-        Ok(19)
-    );
     Ok(())
 }
 
@@ -57,7 +52,6 @@ fn secret_bytes_can_be_cleared_explicitly() -> Result<()> {
 
     assert_eq!(secret.len(), 0);
     assert!(secret.is_empty());
-    assert_eq!(secret.with_secret(|bytes| bytes.len()), 0);
     Ok(())
 }
 

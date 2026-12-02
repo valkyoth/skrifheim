@@ -1,6 +1,7 @@
 0 skrifheim 0.18.6 [default,rustcrypto-provider]
 1 skrifheim-audit 0.18.6 []
 2 skrifheim-core 0.18.6 []
+3 sanitization 2.2.0 [alloc]
 3 subtle 2.6.1 []
 2 skrifheim-crypto 0.18.6 []
 3 sanitization 2.2.0 [alloc]

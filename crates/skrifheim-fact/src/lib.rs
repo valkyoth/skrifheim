@@ -12,7 +12,7 @@ use skrifheim_core::{
 use skrifheim_crypto::SignatureSet;
 
 pub const FACT_LINK_LIST_MAX_ITEMS: usize = 1024;
-pub const FACT_OBJECT_MAX_BYTES: usize = 64 * 1024;
+pub const FACT_OBJECT_MAX_BYTES: usize = Value::MAX_HEAP_BYTES;
 
 mod builder;
 #[cfg(test)]
@@ -47,7 +47,9 @@ impl Confidence {
     }
 }
 
-#[derive(Clone)]
+/// ```compile_fail
+/// fn duplicate(fact: skrifheim_fact::Fact) { let _ = fact.clone(); }
+/// ```
 pub struct Fact {
     id: FactId,
     world_id: WorldId,
@@ -101,7 +103,7 @@ impl Fact {
     /// deserialization or network ingestion paths, must separately verify
     /// signatures against the key registry before treating a fact as committed.
     pub fn validate_structure(&self) -> Result<()> {
-        validate_object_size(&self.object)?;
+        self.object.validate_heap_budget()?;
         if self.evidence.is_empty() {
             return Err(SkrifheimError::EmptyEvidence);
         }
@@ -216,18 +218,6 @@ impl Fact {
     pub const fn signatures(&self) -> &SignatureSet {
         &self.signatures
     }
-}
-
-pub(crate) fn validate_object_size(object: &Value) -> Result<()> {
-    let len = match object {
-        Value::Text(value) => value.len(),
-        Value::Bytes(value) => value.len(),
-        Value::Integer(_) | Value::Boolean(_) | Value::Ref(_) => 0,
-    };
-    if len > FACT_OBJECT_MAX_BYTES {
-        return Err(SkrifheimError::ValueTooLarge);
-    }
-    Ok(())
 }
 
 fn has_duplicates<T: Copy + Ord>(values: &[T]) -> bool {

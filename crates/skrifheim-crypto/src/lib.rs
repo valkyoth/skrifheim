@@ -53,7 +53,6 @@ pub const KEY_ID_MAX_BYTES: usize = 128;
 pub const APPROVED_NAMED_SIGNATURE_ALGORITHMS: &[&str] = &["SKRIFHEIM-TEST-SIG"];
 #[cfg(not(test))]
 pub const APPROVED_NAMED_SIGNATURE_ALGORITHMS: &[&str] = &[];
-pub const APPROVED_HYBRID_SIGNATURE_COMPONENTS: &[&str] = &["ED25519", "ML-DSA-65"];
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AlgorithmId {
@@ -92,8 +91,8 @@ impl AlgorithmId {
             } => {
                 validate_algorithm_name(classical)?;
                 validate_algorithm_name(post_quantum)?;
-                require_approved_algorithm_name(classical, APPROVED_HYBRID_SIGNATURE_COMPONENTS)?;
-                require_approved_algorithm_name(post_quantum, APPROVED_HYBRID_SIGNATURE_COMPONENTS)
+                require_approved_algorithm_name(classical, &["ED25519"])?;
+                require_approved_algorithm_name(post_quantum, &["ML-DSA-65"])
             }
             Self::Named(name) => {
                 validate_algorithm_name(name)?;

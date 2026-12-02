@@ -35,6 +35,36 @@ fn append_rejects_every_truncated_tail_without_modifying_it() -> WalResult<()> {
 }
 
 #[test]
+fn materializing_reader_enforces_budget_and_stops_after_rejection() -> WalResult<()> {
+    let path = temp_path("reader-budget")?;
+    let body = [1, 2, 3];
+    let mut encoded = header(42, &body)?.encode().to_vec();
+    encoded.extend_from_slice(&body);
+    fs::write(&path, encoded)?;
+    let mut reader = WalFileReader::open_with_body_limit(&path, wal_domain()?, 2)?;
+    assert!(matches!(
+        reader.next_frame(),
+        Err(WalFileError::ResourceLimitExceeded)
+    ));
+    assert!(matches!(reader.next_frame(), Err(WalFileError::Poisoned)));
+    let mut reader = WalFileReader::open_with_body_limit(&path, wal_domain()?, 3)?;
+    assert_eq!(
+        reader
+            .next_frame()?
+            .ok_or(WalFileError::PartialFrame)?
+            .encrypted_body(),
+        body
+    );
+    assert!(reader.next_frame()?.is_none());
+    assert!(matches!(
+        WalFileReader::open_with_body_limit(&path, wal_domain()?, u64::MAX),
+        Err(WalFileError::ResourceLimitExceeded)
+    ));
+    fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
 fn validated_reopen_continues_receipt_offset() -> WalResult<()> {
     let path = temp_path("reopen-offset")?;
     let body = [23; 9000];

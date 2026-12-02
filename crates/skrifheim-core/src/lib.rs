@@ -219,30 +219,58 @@ impl fmt::Debug for SecurityLabel {
 
 pub const SECURITY_LABEL_FIXED_STORAGE_BYTES: usize = core::mem::size_of::<SecurityLabel>();
 
-#[derive(Clone, Eq, PartialEq)]
+/// An owned heap payload with no byte accessor or ordinary equality.
+pub struct TextPayload(sanitization::SecretString);
+pub struct BytesPayload(sanitization::SecretVec);
+
+/// Heap values use the same guarded ownership before a label is selected.
+/// ```compile_fail
+/// fn duplicate(value: skrifheim_core::Value) { let _ = value.clone(); }
+/// ```
+/// ```compile_fail
+/// fn compare(a: skrifheim_core::Value, b: skrifheim_core::Value) -> bool { a == b }
+/// ```
 pub enum Value {
-    Text(String),
+    Text(TextPayload),
     Integer(i128),
     Boolean(bool),
-    Bytes(Vec<u8>),
+    Bytes(BytesPayload),
     Ref(EntityId),
+}
+
+impl Value {
+    #[must_use]
+    pub fn text(text: String) -> Self {
+        Self::Text(TextPayload(sanitization::SecretString::from_string(text)))
+    }
+
+    #[must_use]
+    pub fn bytes(bytes: Vec<u8>) -> Self {
+        Self::Bytes(BytesPayload(sanitization::SecretVec::from_vec(bytes)))
+    }
+
+    pub const MAX_HEAP_BYTES: usize = 64 * 1024;
+
+    pub fn validate_heap_budget(&self) -> Result<()> {
+        let capacity = match self {
+            Self::Text(value) => value.0.capacity(),
+            Self::Bytes(value) => value.0.capacity(),
+            _ => 0,
+        };
+        if capacity > Self::MAX_HEAP_BYTES {
+            return Err(SkrifheimError::ValueTooLarge);
+        }
+        Ok(())
+    }
 }
 
 impl fmt::Debug for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Text(value) => f
-                .debug_struct("Text")
-                .field("bytes", &value.len())
-                .field("content", &"<redacted>")
-                .finish(),
+            Self::Text(_) => f.write_str("Text(<redacted>)"),
             Self::Integer(_) => f.write_str("Integer(<redacted>)"),
             Self::Boolean(_) => f.write_str("Boolean(<redacted>)"),
-            Self::Bytes(value) => f
-                .debug_struct("Bytes")
-                .field("bytes", &value.len())
-                .field("content", &"<redacted>")
-                .finish(),
+            Self::Bytes(_) => f.write_str("Bytes(<redacted>)"),
             Self::Ref(_) => f.write_str("Ref(<redacted>)"),
         }
     }

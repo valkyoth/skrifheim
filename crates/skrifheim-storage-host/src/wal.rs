@@ -68,6 +68,7 @@ pub enum WalFileError {
     InvalidFrame(SkrifheimError),
     BodyLengthMismatch,
     PartialFrame,
+    ResourceLimitExceeded,
     Poisoned,
     RotationRequired,
     Ambiguous { receipt: WalReceipt },
@@ -80,7 +81,8 @@ impl fmt::Display for WalFileError {
             Self::InvalidFrame(error) => write!(f, "WAL frame validation failed: {error}"),
             Self::BodyLengthMismatch => write!(f, "WAL frame body length mismatch"),
             Self::PartialFrame => write!(f, "WAL file ended inside a frame"),
-            Self::Poisoned => write!(f, "WAL writer requires recovery"),
+            Self::ResourceLimitExceeded => write!(f, "WAL reader allocation budget exceeded"),
+            Self::Poisoned => write!(f, "WAL handle requires recovery"),
             Self::RotationRequired => write!(
                 f,
                 "WAL operational limit reached; checkpoint/rotation required"
@@ -200,13 +202,29 @@ impl WalFileWriter {
     }
 }
 
+pub const WAL_READER_DEFAULT_BODY_BYTES: u64 = 16 * 1024 * 1024;
+
 pub struct WalFileReader {
+    max_body_bytes: u64,
+    stopped: bool,
     file: File,
     expected_domain: EncryptionDomain,
 }
 
 impl WalFileReader {
     pub fn open(path: impl AsRef<Path>, expected_domain: EncryptionDomain) -> Result<Self> {
+        Self::open_with_body_limit(path, expected_domain, WAL_READER_DEFAULT_BODY_BYTES)
+    }
+
+    /// Maximum bytes materialized per frame; never raises the format ceiling.
+    pub fn open_with_body_limit(
+        path: impl AsRef<Path>,
+        expected_domain: EncryptionDomain,
+        max_body_bytes: u64,
+    ) -> Result<Self> {
+        if max_body_bytes > skrifheim_storage::WAL_FRAME_BODY_MAX_BYTES {
+            return Err(WalFileError::ResourceLimitExceeded);
+        }
         let mut open_options = OpenOptions::new();
         open_options.read(true);
         add_no_follow(&mut open_options);
@@ -219,20 +237,41 @@ impl WalFileReader {
         Ok(Self {
             file,
             expected_domain,
+            max_body_bytes,
+            stopped: false,
         })
     }
 
     pub fn next_frame(&mut self) -> Result<Option<WalFileFrame>> {
+        if self.stopped {
+            return Err(WalFileError::Poisoned);
+        }
+        let result = self.read_frame();
+        self.stopped = result.is_err();
+        result
+    }
+
+    fn read_frame(&mut self) -> Result<Option<WalFileFrame>> {
         let mut header_bytes = [0_u8; WAL_FRAME_HEADER_BYTES];
         match read_exact_or_clean_eof(&mut self.file, &mut header_bytes)? {
             ReadState::CleanEof => return Ok(None),
             ReadState::Complete => {}
         }
         let header = WalFrameHeader::parse_for_domain(&header_bytes, self.expected_domain)?;
-        let body_len = usize::try_from(header.encrypted_body_len()).map_err(|_| {
-            WalFileError::Io(io::Error::other("WAL body length exceeds address space"))
-        })?;
-        let mut encrypted_body = vec![0_u8; body_len];
+        let len = header.encrypted_body_len();
+        if len > self.max_body_bytes {
+            return Err(WalFileError::ResourceLimitExceeded);
+        }
+        let remaining = self
+            .file
+            .metadata()?
+            .len()
+            .saturating_sub(self.file.stream_position()?);
+        if len > remaining {
+            return Err(WalFileError::PartialFrame);
+        }
+        let body_len = usize::try_from(len).map_err(|_| WalFileError::ResourceLimitExceeded)?;
+        let mut encrypted_body = allocate_body(body_len)?;
         self.file
             .read_exact(&mut encrypted_body)
             .map_err(map_partial_read)?;
@@ -242,6 +281,14 @@ impl WalFileReader {
             encrypted_body,
         }))
     }
+}
+
+fn allocate_body(len: usize) -> Result<Vec<u8>> {
+    let mut body = Vec::new();
+    body.try_reserve_exact(len)
+        .map_err(|_| WalFileError::ResourceLimitExceeded)?;
+    body.resize(len, 0);
+    Ok(body)
 }
 
 pub struct WalFileFrame {
@@ -352,5 +399,17 @@ fn map_partial_read(error: io::Error) -> WalFileError {
         WalFileError::PartialFrame
     } else {
         WalFileError::Io(error)
+    }
+}
+
+#[cfg(test)]
+mod reader_allocation_tests {
+    use super::*;
+    #[test]
+    fn allocation_capacity_error_is_recoverable() {
+        assert!(matches!(
+            allocate_body(usize::MAX),
+            Err(WalFileError::ResourceLimitExceeded)
+        ));
     }
 }

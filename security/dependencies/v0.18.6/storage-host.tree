@@ -1,6 +1,7 @@
 0 skrifheim-storage-host 0.18.6 []
 1 libc 0.2.191 []
 1 skrifheim-core 0.18.6 []
+2 sanitization 2.2.0 [alloc]
 2 subtle 2.6.1 []
 1 skrifheim-crypto 0.18.6 []
 2 sanitization 2.2.0 [alloc]

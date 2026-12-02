@@ -19,6 +19,24 @@ fn empty_signature_set_is_rejected() {
 }
 
 #[test]
+fn hybrid_requires_one_approved_component_in_each_role() {
+    for (classical, post_quantum) in [
+        ("ED25519", "ED25519"),
+        ("ML-DSA-65", "ML-DSA-65"),
+        ("ML-DSA-65", "ED25519"),
+    ] {
+        let algorithm = AlgorithmId::HybridClassicalPq {
+            classical: classical.into(),
+            post_quantum: post_quantum.into(),
+        };
+        assert!(matches!(
+            algorithm.validate_signature_context(),
+            Err(SkrifheimError::InvalidSignatureEnvelope(_))
+        ));
+    }
+}
+
+#[test]
 fn signature_set_count_is_bounded() -> Result<()> {
     let mut signatures = Vec::new();
     for index in 0..=MAX_SIGNATURES_PER_SET {

@@ -1,7 +1,8 @@
 use alloc::vec::Vec;
 use skrifheim_core::{FactId, Result, SkrifheimError, WorldId};
 
-use crate::World;
+use crate::{WORLD_CONFLICT_MAX_ITEMS, World};
+use alloc::collections::BTreeSet;
 
 mod debug;
 
@@ -28,15 +29,17 @@ pub struct WorldDiff {
 impl WorldDiff {
     pub fn between(from: &World, to: &World) -> Result<Self> {
         if from.tenant_id() != to.tenant_id()
-            || (from.id() != to.id() && to.parent() != Some(from.id()))
+            || from.id() == to.id()
+            || to.parent() != Some(from.id())
+            || from.depth().checked_add(1) != Some(to.depth())
         {
             return Err(SkrifheimError::InvalidWorldDiff);
         }
         Ok(Self {
             from: from.id(),
             to: to.id(),
-            added: set_difference(to.added_facts(), from.added_facts()),
-            hidden: set_difference(to.hidden_facts(), from.hidden_facts()),
+            added: set_difference(to.added_facts(), from.added_facts())?,
+            hidden: set_difference(to.hidden_facts(), from.hidden_facts())?,
         })
     }
 }
@@ -56,7 +59,7 @@ impl PromotionPreflight {
     pub fn between(parent: &World, candidate: &World) -> Result<Self> {
         Ok(Self {
             diff: WorldDiff::between(parent, candidate)?,
-            conflicts: collect_conflicts(parent, candidate),
+            conflicts: collect_conflicts(parent, candidate)?,
             storage_validated: false,
         })
     }
@@ -107,7 +110,7 @@ impl RollbackPreflight {
             to: parent.id(),
             reverts_added: diff.added,
             restores_hidden: diff.hidden,
-            conflicts: collect_conflicts(parent, child),
+            conflicts: collect_conflicts(parent, child)?,
             storage_validated: false,
         })
     }
@@ -135,65 +138,38 @@ impl RollbackPreflight {
     }
 }
 
-fn collect_conflicts(parent: &World, candidate: &World) -> Vec<WorldConflict> {
+fn collect_conflicts(parent: &World, candidate: &World) -> Result<Vec<WorldConflict>> {
     let mut conflicts = Vec::new();
-
-    collect_intersections(
-        candidate.added_facts(),
-        candidate.hidden_facts(),
-        WorldConflictKind::AddedAndHiddenSameFact,
-        &mut conflicts,
-    );
-    collect_intersections(
-        candidate.added_facts(),
-        parent.hidden_facts(),
-        WorldConflictKind::ReintroducesParentHiddenFact,
-        &mut conflicts,
-    );
-
-    conflicts
-}
-
-fn collect_intersections(
-    left: &[FactId],
-    right: &[FactId],
-    kind: WorldConflictKind,
-    conflicts: &mut Vec<WorldConflict>,
-) {
-    let mut left_index = 0;
-    let mut right_index = 0;
-    while left_index < left.len() && right_index < right.len() {
-        let left_fact = left[left_index];
-        let right_fact = right[right_index];
-        if left_fact < right_fact {
-            left_index += 1;
-            continue;
+    for (hidden, kind) in [
+        (
+            candidate.hidden_facts(),
+            WorldConflictKind::AddedAndHiddenSameFact,
+        ),
+        (
+            parent.hidden_facts(),
+            WorldConflictKind::ReintroducesParentHiddenFact,
+        ),
+    ] {
+        for &fact_id in candidate.added_facts().intersection(hidden) {
+            if conflicts.len() == WORLD_CONFLICT_MAX_ITEMS {
+                return Err(SkrifheimError::TooManyFactLinks);
+            }
+            conflicts
+                .try_reserve(1)
+                .map_err(|_| SkrifheimError::TooManyFactLinks)?;
+            conflicts.push(WorldConflict { kind, fact_id });
         }
-        if right_fact < left_fact {
-            right_index += 1;
-            continue;
-        }
-        conflicts.push(WorldConflict {
-            kind,
-            fact_id: left_fact,
-        });
-        left_index += 1;
-        right_index += 1;
     }
+    Ok(conflicts)
 }
 
-fn set_difference(values: &[FactId], existing: &[FactId]) -> Vec<FactId> {
+fn set_difference(values: &BTreeSet<FactId>, existing: &BTreeSet<FactId>) -> Result<Vec<FactId>> {
     let mut result = Vec::new();
-    let mut existing_index = 0;
-
-    for value in values {
-        while existing_index < existing.len() && existing[existing_index] < *value {
-            existing_index += 1;
-        }
-        if existing_index == existing.len() || existing[existing_index] != *value {
-            result.push(*value);
-        }
+    for &id in values.difference(existing) {
+        result
+            .try_reserve(1)
+            .map_err(|_| SkrifheimError::TooManyFactLinks)?;
+        result.push(id);
     }
-
-    result
+    Ok(result)
 }

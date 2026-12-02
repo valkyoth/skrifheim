@@ -190,8 +190,8 @@ fn debug_redacts_security_labels_policy_tokens_and_values() -> Result<()> {
     let token_set_debug = alloc::format!("{:?}", label.compartments());
     let slot_debug = alloc::format!("{:?}", label.compartments().slot(0));
     let label_debug = alloc::format!("{label:?}");
-    let text_debug = alloc::format!("{:?}", Value::Text(String::from("classified payload")));
-    let bytes_debug = alloc::format!("{:?}", Value::Bytes(vec![1, 2, 3]));
+    let text_debug = alloc::format!("{:?}", Value::text(String::from("classified payload")));
+    let bytes_debug = alloc::format!("{:?}", Value::bytes(vec![1, 2, 3]));
 
     assert!(!token_set_debug.contains("EU-COMMAND"));
     assert!(!token_set_debug.contains("\"EU\""));
