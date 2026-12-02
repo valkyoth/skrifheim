@@ -32,9 +32,9 @@ CMS-style publishing, messenger, forum, forge, and other application-family
 support is planned as optional compiled-in extension crates over the core world
 database primitives.
 
-The latest signed milestone is `v0.18.4`. The current implementation,
-`v0.18.5`, checks release evidence and dependency boundaries. Its maintainer
-retest passed at `793b4c6`; it is not yet tagged.
+The latest signed milestone is `v0.18.5`. The current implementation,
+`v0.18.6`, establishes the [portability baseline](docs/portability.md).
+The Windows storage adapter is intentionally unavailable.
 It is not a usable database engine.
 
 `skrifheim` is licensed under the European Union Public Licence 1.2.
@@ -50,7 +50,7 @@ It is not a usable database engine.
 | `no_std` core policy | Active | Library crates under `crates/` use `#![no_std]` and `#![forbid(unsafe_code)]`. |
 | Dependency policy | Active | `cargo deny` policy denies wildcard external dependencies and unknown sources. |
 | Security reporting | Active | Private-first vulnerability process in `SECURITY.md`. |
-| Release notes | Active | [v0.18.5 notes](release-notes/RELEASE_NOTES_0.18.5.md) record scope, verification and limitations. |
+| Release notes | Active | [v0.18.6 notes](release-notes/RELEASE_NOTES_0.18.6.md) record scope, verification and limitations. |
 
 ### Initial Models
 
@@ -92,7 +92,7 @@ It is not a usable database engine.
 | Production storage encryption | Planned | `v0.18.3` implements generic digest/AEAD primitives only; concrete block/segment encryption lands with `v0.18.11`, and WAL-v2 encryption with `v0.18.12` before manifests or recovery claim tamper resistance. |
 | Early storage and crypto fuzzing | Active | Six bounded targets share deterministic CI fixtures and a local coverage-guided campaign. The broader property baseline remains at v0.44.0. |
 | Release evidence | Active | The local gate validates a generated SBOM; CI compares reviewed dependency graphs and exercises each provider feature independently. |
-| Cross-platform portability baseline | Planned | `v0.18.6` adds Linux, Windows, macOS, BSD, x86_64, AArch64, and future RISC-V portability checks before manifests and recovery depend on host I/O behavior. |
+| Cross-platform portability baseline | Active | The local gate checks portable consumers across OS and CPU families. Only Linux x86_64 has native filesystem evidence here; cross-compilation is not a storage support claim. |
 | Early performance and API integration smoke | Planned | `v0.20.2`, `v0.23.2`, and `v0.24.2` collect storage, recovery, transaction, policy-token, and authenticated planner-boundary evidence while the design is still cheap to change. |
 | Strict serializable transactions | Planned | `v0.21.0` through `v0.23.0`. |
 | Native query parser and execution | Planned | `v0.25.0` through `v0.28.0`. |
@@ -157,7 +157,7 @@ cargo run -p skrifheim
 Expected output:
 
 ```text
-skrifheim 0.18.5
+skrifheim 0.18.6
 ```
 
 Run the normal local checks:

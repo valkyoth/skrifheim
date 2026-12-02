@@ -12,6 +12,20 @@ fn every_selected_target_executes_nonzero_corpus_cases() -> Result<(), &'static 
 }
 
 #[test]
+fn unaligned_wal_fixture_preserves_full_width() -> skrifheim::core::Result<()> {
+    let mut wire = alloc::vec![0];
+    wire.extend_from_slice(&seeds::wal());
+    wire[65..81].copy_from_slice(&[
+        0x10, 0x32, 0x54, 0x76, 0x98, 0xba, 0xdc, 0xfe, 0x11, 0x33, 0x55, 0x77, 0x99, 0xbb, 0xdd,
+        0xff,
+    ]);
+    let header = WalFrameHeader::parse(&wire[1..])?;
+    assert_eq!(header.tx_id().get(), 0xffddbb9977553311fedcba9876543210);
+    assert_eq!(header.encode().as_slice(), &wire[1..]);
+    Ok(())
+}
+
+#[test]
 fn public_wire_fixtures_are_accepted_and_exact() -> skrifheim::core::Result<()> {
     let wal = WalFrameHeader::parse(&seeds::wal())?;
     assert_eq!(wal.encode().as_slice(), seeds::wal());

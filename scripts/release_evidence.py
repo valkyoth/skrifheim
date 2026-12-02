@@ -58,7 +58,7 @@ def generate_bom():
 
 
 def completed_steps(mode, results):
-    expected = "workspace release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
+    expected = "workspace portability release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
     if mode == "release":
         expected.append("readiness")
     if results != expected:
@@ -94,6 +94,7 @@ def main(mode, results):
         "tools": [output("cargo", name, "--version") for name in ("deny", "audit", "fuzz", "sbom")],
         "locks": {name: digest(ROOT / name) for name in ["Cargo.lock", "crates/skrifheim-fuzz/Cargo.lock"]},
         "images": images, "sbom_sha256": digest(bom), "notes_sha256": digest(notes),
+        "portability_sha256": digest(directory.parent / "portability.json"),
         "pentest_sha256": digest(report) if mode == "release" else None,
         "github": "not attested locally; confirm Actions for the final commit",
     }

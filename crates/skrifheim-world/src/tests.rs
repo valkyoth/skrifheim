@@ -22,6 +22,8 @@ fn fork_keeps_parent_identity() -> Result<()> {
 #[test]
 fn deterministic_root_identity_repeats_for_same_metadata() -> Result<()> {
     let first = World::root(tenant(1)?, "production", WorldKind::Production)?;
+    // Frozen with the v0.18.5 provider before selecting the pure Rust backend.
+    assert_eq!(first.id().get(), 289872701731837341688523464267613260483);
     let second = World::root(tenant(1)?, "production", WorldKind::Production)?;
     assert_eq!(first.id(), second.id());
     assert_eq!(first.metadata(), second.metadata());

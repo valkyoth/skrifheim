@@ -33,7 +33,7 @@ class Evidence(unittest.TestCase):
             self.assertIn("policy scan failed", proc.stderr)
 
     def test_gate_steps(self):
-        steps = "workspace release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
+        steps = "workspace portability release-tests policy audit fuzz-policy fuzz-audit campaigns container alpine".split()
         self.assertEqual(completed_steps("candidate", steps), steps)
         with self.assertRaisesRegex(ValueError, "incomplete"):
             completed_steps("release", steps)
@@ -66,6 +66,13 @@ class Evidence(unittest.TestCase):
             guard(security, "unsafe code is not allowed")
             fixture.write_text("use sha3::Digest;\n")
             guard(crypto, "must remain inside the admitted provider")
+            engineering = "validate-engineering-policy.sh"
+            fixture.unlink()
+            guard(engineering)
+            fixture.write_text("fn encode(x: u64) -> [u8; 8] { x.to_ne_bytes() }\n")
+            guard(engineering, "native-endian conversion")
+            fixture.write_text('#[cfg(target_arch="x86_64")] fn fast() {}\n')
+            guard(engineering, "architecture-specific")
 
     def test_graph(self):
         validate("default", ["0 skrifheim", "1 subtle"])

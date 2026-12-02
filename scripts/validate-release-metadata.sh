@@ -40,6 +40,9 @@ release-notes/RELEASE_NOTES_0.18.2.md
 release-notes/RELEASE_NOTES_0.18.3.md
 release-notes/RELEASE_NOTES_0.18.4.md
 release-notes/RELEASE_NOTES_0.18.5.md
+release-notes/RELEASE_NOTES_0.18.6.md
+docs/portability.md
+security/pentest/v0.18.5.md
 security/pentest/v0.18.4.md
 security/pentest/v0.18.3.md
 security/pentest/v0.1.0.md

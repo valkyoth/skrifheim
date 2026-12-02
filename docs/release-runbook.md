@@ -26,6 +26,10 @@ vX.Y.Z is ready for pentest. Test this exact commit before release preparation.
 
 Do not tag at this stop.
 
+From v0.18.6 keep the [portability checks](portability.md) in subsequent
+storage gates. The version script runs them locally and includes the result
+digest in provenance; no separate GitHub approval or job is required.
+
 ## Pentest Resolution
 
 From v0.18.5 the local version gate generates a validated CycloneDX SBOM

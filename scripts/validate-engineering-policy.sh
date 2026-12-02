@@ -30,6 +30,11 @@ if policy_matches -n 'target_arch|target_feature|std::arch|core::arch' crates --
     failed=1
 fi
 
+if policy_matches -n '\b(to_ne_bytes|from_ne_bytes)\b' crates --glob '*.rs'; then
+    echo "database formats must not use native-endian conversion" >&2
+    failed=1
+fi
+
 if policy_matches -n 'zeroize' Cargo.toml crates --glob '*.toml' --glob '*.rs' --glob '!crates/skrifheim-crypto-rustcrypto/Cargo.toml'; then
     echo "zeroize is restricted to admitted RustCrypto feature flags; project buffers use sanitization" >&2
     failed=1

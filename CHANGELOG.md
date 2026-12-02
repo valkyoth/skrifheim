@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-## 0.18.5 (unreleased)
+## 0.18.6 (unreleased)
+
+- Fixed final-component no-follow opens on Unix targets whose flag differs
+  from x86 Linux. Frozen world identities and storage formats are unchanged.
+- Added a local portability matrix, executable filesystem probes and an
+  unaligned WAL compatibility fixture. See the [scope and evidence](docs/portability.md).
+
+## 0.18.5
 
 - Fixed the report-only commit check so Git rename detection cannot hide a
   deletion. The maintainer retest confirmed the fix and found no new issues.

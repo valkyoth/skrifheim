@@ -3,27 +3,6 @@ use std::{fs::File, io, path::Path};
 #[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 
-#[cfg(not(unix))]
-compile_error!(
-    "skrifheim-storage-host requires a supported Unix target for O_NOFOLLOW, owner-only file permissions, and parent-directory fsync; no hardened fallback exists for this platform"
-);
-
-#[cfg(any(target_os = "linux", target_os = "android"))]
-pub(crate) const O_NOFOLLOW_FLAG: i32 = 0o400000;
-
-#[cfg(any(target_os = "illumos", target_os = "solaris"))]
-pub(crate) const O_NOFOLLOW_FLAG: i32 = 0x20000;
-
-#[cfg(any(
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "netbsd",
-    target_os = "dragonfly"
-))]
-pub(crate) const O_NOFOLLOW_FLAG: i32 = 0x0100;
-
 #[cfg(all(
     unix,
     not(any(
@@ -39,9 +18,7 @@ pub(crate) const O_NOFOLLOW_FLAG: i32 = 0x0100;
         target_os = "dragonfly"
     ))
 ))]
-compile_error!(
-    "O_NOFOLLOW is not defined for this Unix platform; add an explicit constant or disable WAL file I/O for this target"
-);
+compile_error!("skrifheim-storage-host: no reviewed adapter for this Unix platform");
 
 const _: () = assert!(
     usize::BITS >= 32,
@@ -50,7 +27,7 @@ const _: () = assert!(
 
 #[cfg(unix)]
 pub(crate) fn add_no_follow(options: &mut std::fs::OpenOptions) {
-    options.custom_flags(O_NOFOLLOW_FLAG);
+    options.custom_flags(libc::O_NOFOLLOW);
 }
 
 #[cfg(unix)]

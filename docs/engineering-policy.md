@@ -185,6 +185,13 @@ Current external dependency exceptions:
   Removal condition: remove or replace if the crate adds mandatory transitive
   dependencies, changes license posture, loses no-std support, or if a narrower
   admitted local unsafe boundary is approved.
+- Crate: `libc` `0.2.191` (2026-12-02, maintainer approved).
+  Direct use is restricted to the Unix storage host, defaults disabled, for
+  the target-specific integer constant `O_NOFOLLOW` only. No FFI calls or
+  unsafe blocks admitted. Already present in the lockfile; MIT OR Apache-2.0.
+  Recheck on host-target or dependency changes; prefer a safe standard API
+  if one becomes available. The file-versus-link regression exercises the
+  actual open on Linux, also under AArch64 emulation when available.
 - Crate: `blake3` `1.8.8`
   Used by: `skrifheim-world`
   Scope: deterministic tenant-scoped world identity derivation for scaffold
@@ -205,8 +212,9 @@ Current external dependency exceptions:
   risk than admitting a reviewed hash crate. The previous local polynomial hash
   was suitable only as scaffold metadata and was not collision-resistant.
   Unsafe review: `skrifheim` uses the safe API with `default-features = false`.
-  Unsafe, SIMD, and C backend details remain inside the dependency; no unsafe
-  Rust is added to `skrifheim` core crates.
+  Select the upstream `pure` feature so cross builds do not need a target
+  assembler or C SDK for this hash. Upstream Rust SIMD is not ruled out.
+  No unsafe Rust is added to `skrifheim` core crates.
   Transitive dependency review: selected no-default feature graph is limited to
   `arrayvec`, `cfg-if`, `constant_time_eq`, `cpufeatures`, and
   `cc` as the build dependency used by `blake3`; no `std`, `serde`, `zeroize`,
