@@ -2691,6 +2691,12 @@ Deliverables:
   races manifest publication,
 - per-tenant audit quotas plus protected emergency reserve capacity for
   break-glass, key compromise, shutdown, anchor failure, and recovery events,
+- enforce cumulative batch, item and encoded-byte ceilings per operation, and
+  tenant and service ceilings across concurrent operations before admitting a
+  new batch; per-batch limits alone do not bound log growth. Reserve capacity
+  for terminal receipts. Test exact and one-over limits, competing streams,
+  and restart with an unfinished operation: reconstruct outstanding charges
+  and reconcile before releasing its reservation, without discarding evidence,
 - backpressure policy that blocks only the affected tenant or audit domain when
   possible and escalates to global fail-closed only when aggregate integrity or
   witness publication is compromised,
