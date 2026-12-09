@@ -12,6 +12,7 @@ use skrifheim_core::{
 };
 use skrifheim_crypto::CryptoEpoch;
 
+pub mod journal;
 mod protection;
 
 pub use protection::{AuditLogProtection, AuditRecord};

@@ -284,7 +284,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "skrifheim"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-anchor",
  "skrifheim-audit",
@@ -300,7 +300,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-anchor"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -308,14 +308,14 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-assurance"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim",
 ]
 
 [[package]]
 name = "skrifheim-audit"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-core"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "sanitization",
  "subtle",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-crypto"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "sanitization",
  "skrifheim-core",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-crypto-rustcrypto"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "chacha20poly1305",
  "poly1305",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-fact"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-fuzz"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "libfuzzer-sys",
  "skrifheim-assurance",
@@ -370,14 +370,14 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-policy"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
 ]
 
 [[package]]
 name = "skrifheim-query"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
  "skrifheim-policy",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-storage"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -393,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-world"
-version = "0.18.7"
+version = "0.18.8"
 dependencies = [
  "blake3",
  "skrifheim-core",

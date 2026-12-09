@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-## 0.18.7 (unreleased)
+## 0.18.8 (unreleased)
+
+- Added the no_std chained audit journal, scoped signing and durability
+  contracts, strict read-release evidence and independently replayable roots.
+  No production sink, audit authority or new dependencies.
+
+## 0.18.7
 
 - Added the [freshness anchor contract](docs/freshness-anchor.md) and its
   fail-closed witness checks. There is no production witness adapter yet.

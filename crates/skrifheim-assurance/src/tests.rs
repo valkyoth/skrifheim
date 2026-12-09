@@ -1,5 +1,6 @@
 use super::*;
 mod anchor;
+mod journal;
 use skrifheim::{crypto::*, crypto_provider::RustCryptoProvider, storage::*};
 
 #[test]

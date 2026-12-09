@@ -21,7 +21,7 @@ exclude = ["crates/skrifheim-fuzz"]
 
 [workspace.package]
 publish = false
-version = "0.18.7"
+version = "0.18.8"
 edition = "2024"
 license = "EUPL-1.2"
 repository = "https://github.com/valkyoth/skrifheim"
