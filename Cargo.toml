@@ -11,6 +11,7 @@ members = [
     "crates/skrifheim-entropy-host",
     "crates/skrifheim-audit",
     "crates/skrifheim-storage",
+    "crates/skrifheim-anchor",
     "crates/skrifheim-query",
     "crates/skrifheim-storage-host",
     "crates/skrifheim-assurance",
@@ -20,7 +21,7 @@ exclude = ["crates/skrifheim-fuzz"]
 
 [workspace.package]
 publish = false
-version = "0.18.6"
+version = "0.18.7"
 edition = "2024"
 license = "EUPL-1.2"
 repository = "https://github.com/valkyoth/skrifheim"

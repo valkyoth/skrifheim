@@ -9,8 +9,8 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-skrifheim-core = { version = "0.18.6", path = "../skrifheim-core" }
-blake3 = { version = "1.8.8", default-features = false, features = ["pure"] }
+skrifheim-core = { version = "0.18.7", path = "../skrifheim-core" }
+blake3 = { version = "1.8.9", default-features = false, features = ["pure"] }
 
 [lints]
 workspace = true

@@ -14,7 +14,7 @@ OPTIONAL = ("x86_64-unknown-netbsd", "aarch64-linux-android", "aarch64-apple-ios
             "riscv64gc-unknown-linux-gnu", "powerpc64-unknown-linux-gnu", "i686-unknown-linux-gnu")
 BARE = ("riscv32imac-unknown-none-elf", "thumbv7em-none-eabi")
 CONSUMERS = ("public_wire_fixtures_are_accepted_and_exact", "public_crypto_consumer_matches_independent_vectors",
-             "unaligned_wal_fixture_preserves_full_width")
+             "unaligned_wal_fixture_preserves_full_width", "anchor::anchor_root_transcript_matches_independent_sha3_fixtures")
 HOST_PROBES = ("create_open_and_exclusive_ownership", "no_replace_publication_rename_and_directory_sync")
 
 

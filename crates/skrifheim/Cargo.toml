@@ -14,16 +14,17 @@ rustcrypto-provider = ["dep:skrifheim-crypto-rustcrypto"]
 os-entropy = ["dep:skrifheim-entropy-host"]
 
 [dependencies]
-skrifheim-entropy-host = { version = "0.18.6", path = "../skrifheim-entropy-host", optional = true }
-skrifheim-crypto-rustcrypto = { version = "0.18.6", path = "../skrifheim-crypto-rustcrypto", optional = true }
-skrifheim-core = { version = "0.18.6", path = "../skrifheim-core" }
-skrifheim-fact = { version = "0.18.6", path = "../skrifheim-fact" }
-skrifheim-world = { version = "0.18.6", path = "../skrifheim-world" }
-skrifheim-policy = { version = "0.18.6", path = "../skrifheim-policy" }
-skrifheim-crypto = { version = "0.18.6", path = "../skrifheim-crypto" }
-skrifheim-audit = { version = "0.18.6", path = "../skrifheim-audit" }
-skrifheim-storage = { version = "0.18.6", path = "../skrifheim-storage" }
-skrifheim-query = { version = "0.18.6", path = "../skrifheim-query" }
+skrifheim-anchor = { version = "0.18.7", path = "../skrifheim-anchor" }
+skrifheim-entropy-host = { version = "0.18.7", path = "../skrifheim-entropy-host", optional = true }
+skrifheim-crypto-rustcrypto = { version = "0.18.7", path = "../skrifheim-crypto-rustcrypto", optional = true }
+skrifheim-core = { version = "0.18.7", path = "../skrifheim-core" }
+skrifheim-fact = { version = "0.18.7", path = "../skrifheim-fact" }
+skrifheim-world = { version = "0.18.7", path = "../skrifheim-world" }
+skrifheim-policy = { version = "0.18.7", path = "../skrifheim-policy" }
+skrifheim-crypto = { version = "0.18.7", path = "../skrifheim-crypto" }
+skrifheim-audit = { version = "0.18.7", path = "../skrifheim-audit" }
+skrifheim-storage = { version = "0.18.7", path = "../skrifheim-storage" }
+skrifheim-query = { version = "0.18.7", path = "../skrifheim-query" }
 
 [lints]
 workspace = true

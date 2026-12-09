@@ -161,8 +161,8 @@ Current external dependency exceptions:
   Review deadline: every entropy/provider change and before persistent key use.
   Removal condition: a reviewed brynja platform adapter meets the same failure,
   fork/restart and platform requirements.
-- Crate: `sanitization` `2.2.0`
-- Update review: the wipe module is unchanged from 2.1.0; the admitted
+- Crate: `sanitization` `2.2.1`
+- Update review: packaged Rust source in 2.2.1 is unchanged from 2.2.0; the admitted
   feature set remains alloc-only.
   Used by: `skrifheim-crypto`, the software provider and `skrifheim-core`.
   Scope: clear-on-drop owned buffers, including heap fact payloads before a
@@ -192,7 +192,7 @@ Current external dependency exceptions:
   Recheck on host-target or dependency changes; prefer a safe standard API
   if one becomes available. The file-versus-link regression exercises the
   actual open on Linux, also under AArch64 emulation when available.
-- Crate: `blake3` `1.8.8`
+- Crate: `blake3` `1.8.9`
   Used by: `skrifheim-world`
   Scope: deterministic tenant-scoped world identity derivation for scaffold
   compact handles.

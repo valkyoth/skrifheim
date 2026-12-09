@@ -271,3 +271,6 @@ macro_rules! digest_wrapper {
 digest_wrapper!(WorldIdentityDigest);
 digest_wrapper!(ContentDigest);
 digest_wrapper!(ManifestDigest);
+digest_wrapper!(AnchorDigest);
+digest_wrapper!(KeyStateDigest);
+digest_wrapper!(AuditRootDigest);

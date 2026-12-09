@@ -43,6 +43,7 @@ macro_rules! nonzero_id {
 }
 
 nonzero_id!(TenantId);
+nonzero_id!(DatabaseId);
 nonzero_id!(
     /// Deterministic, non-secret world namespacing key.
     ///

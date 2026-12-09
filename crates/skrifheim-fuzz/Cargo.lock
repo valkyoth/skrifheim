@@ -26,9 +26,9 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "blake3"
-version = "1.8.8"
+version = "1.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64c0e36294adc8db531500e3f2b8ec75c4af9177271e9c6d33f93609d56e57cd"
+checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
 dependencies = [
  "arrayvec",
  "cc",
@@ -250,9 +250,9 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "sanitization"
-version = "2.2.0"
+version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "943128f5d9f0bff679610a0026f198aff9f03db88fd6957975bc1d3ccb3c211c"
+checksum = "c1df31a051e54e3a9762c4475dca19f1a2c6cf025cd1861cd1125f82724a6516"
 
 [[package]]
 name = "sha3"
@@ -284,8 +284,9 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "skrifheim"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
+ "skrifheim-anchor",
  "skrifheim-audit",
  "skrifheim-core",
  "skrifheim-crypto",
@@ -298,15 +299,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "skrifheim-anchor"
+version = "0.18.7"
+dependencies = [
+ "skrifheim-core",
+ "skrifheim-crypto",
+]
+
+[[package]]
 name = "skrifheim-assurance"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim",
 ]
 
 [[package]]
 name = "skrifheim-audit"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -314,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-core"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "sanitization",
  "subtle",
@@ -322,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-crypto"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "sanitization",
  "skrifheim-core",
@@ -331,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-crypto-rustcrypto"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "chacha20poly1305",
  "poly1305",
@@ -345,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-fact"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -353,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-fuzz"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "libfuzzer-sys",
  "skrifheim-assurance",
@@ -361,14 +370,14 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-policy"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim-core",
 ]
 
 [[package]]
 name = "skrifheim-query"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim-core",
  "skrifheim-policy",
@@ -376,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-storage"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "skrifheim-core",
  "skrifheim-crypto",
@@ -384,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "skrifheim-world"
-version = "0.18.6"
+version = "0.18.7"
 dependencies = [
  "blake3",
  "skrifheim-core",

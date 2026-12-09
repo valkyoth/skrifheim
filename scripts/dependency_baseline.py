@@ -14,7 +14,7 @@ PROFILES = {
     "storage-host": [],
 }
 CORE = {"skrifheim", *("skrifheim-" + name for name in
-        ("core", "audit", "crypto", "fact", "world", "query", "policy", "storage"))}
+        ("anchor", "core", "audit", "crypto", "fact", "world", "query", "policy", "storage"))}
 PORTABLE = {"subtle", "sanitization", "blake3", "arrayvec", "cfg-if", "constant_time_eq",
             "cpufeatures", "libc", "cc", "rustversion", "find-msvc-tools", "shlex"}
 

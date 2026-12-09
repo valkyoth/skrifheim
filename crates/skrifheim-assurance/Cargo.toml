@@ -8,7 +8,7 @@ publish = false
 description = "Development-only public-consumer assurance harnesses for skrifheim."
 
 [dependencies]
-skrifheim = { path = "../skrifheim", version = "0.18.6", features = ["rustcrypto-provider"] }
+skrifheim = { path = "../skrifheim", version = "0.18.7", features = ["rustcrypto-provider"] }
 
 [lints]
 workspace = true

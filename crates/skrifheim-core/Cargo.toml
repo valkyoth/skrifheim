@@ -9,7 +9,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-sanitization = { version = "2.2.0", default-features = false, features = ["alloc"] }
+sanitization = { version = "2.2.1", default-features = false, features = ["alloc"] }
 subtle = { version = "2.6.1", default-features = false }
 
 [lints]

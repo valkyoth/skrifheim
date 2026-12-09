@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-## 0.18.6 (unreleased)
+## 0.18.7 (unreleased)
+
+- Added the [freshness anchor contract](docs/freshness-anchor.md) and its
+  fail-closed witness checks. There is no production witness adapter yet.
+- Updated sanitization to 2.2.1 and BLAKE3 to 1.8.9 without changing features.
+
+## 0.18.6
 
 - Fixed final-component no-follow opens on Unix targets whose flag differs
   from x86 Linux. Frozen world identities and storage formats are unchanged.

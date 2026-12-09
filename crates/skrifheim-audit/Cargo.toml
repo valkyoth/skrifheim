@@ -9,8 +9,8 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-skrifheim-core = { version = "0.18.6", path = "../skrifheim-core" }
-skrifheim-crypto = { version = "0.18.6", path = "../skrifheim-crypto" }
+skrifheim-core = { version = "0.18.7", path = "../skrifheim-core" }
+skrifheim-crypto = { version = "0.18.7", path = "../skrifheim-crypto" }
 
 [lints]
 workspace = true

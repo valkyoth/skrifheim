@@ -43,10 +43,10 @@ This does not erase caller-held copies or guarantee erasure of inline scalars.
 
 ## Dependency Admission
 
-`sanitization` `2.2.0` is admitted for this boundary with:
+`sanitization` `2.2.1` is admitted for this boundary with:
 
 ```toml
-sanitization = { version = "2.2.0", default-features = false, features = ["alloc"] }
+sanitization = { version = "2.2.1", default-features = false, features = ["alloc"] }
 ```
 
 The selected feature set keeps `skrifheim` on no-std library crates, avoids

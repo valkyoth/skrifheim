@@ -32,8 +32,9 @@ CMS-style publishing, messenger, forum, forge, and other application-family
 support is planned as optional compiled-in extension crates over the core world
 database primitives.
 
-The latest signed milestone is `v0.18.5`. The current implementation,
-`v0.18.6`, establishes the [portability baseline](docs/portability.md).
+The latest signed milestone is `v0.18.6`. The current implementation,
+`v0.18.7`, defines the [freshness anchor contract](docs/freshness-anchor.md).
+It does not yet connect storage to an external witness.
 The Windows storage adapter is intentionally unavailable.
 Development tags are source checkpoints, not crates.io releases or promises of
 Rust API compatibility. It is not a usable database engine.
@@ -51,7 +52,7 @@ Rust API compatibility. It is not a usable database engine.
 | `no_std` core policy | Active | Library crates under `crates/` use `#![no_std]` and `#![forbid(unsafe_code)]`. |
 | Dependency policy | Active | `cargo deny` policy denies wildcard external dependencies and unknown sources. |
 | Security reporting | Active | Private-first vulnerability process in `SECURITY.md`. |
-| Release notes | Active | [v0.18.6 notes](release-notes/RELEASE_NOTES_0.18.6.md) record scope, verification and limitations. |
+| Release notes | Active | [v0.18.7 notes](release-notes/RELEASE_NOTES_0.18.7.md) record scope, verification and limitations. |
 
 ### Initial Models
 
@@ -158,7 +159,7 @@ cargo run -p skrifheim
 Expected output:
 
 ```text
-skrifheim 0.18.6
+skrifheim 0.18.7
 ```
 
 Run the normal local checks:

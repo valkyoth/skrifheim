@@ -1,0 +1,16 @@
+[package]
+name = "skrifheim-anchor"
+description = "Portable external freshness witness contract for skrifheim."
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+skrifheim-core = { version = "0.18.7", path = "../skrifheim-core" }
+skrifheim-crypto = { version = "0.18.7", path = "../skrifheim-crypto" }
+
+[lints]
+workspace = true

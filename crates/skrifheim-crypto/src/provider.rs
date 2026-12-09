@@ -1,7 +1,8 @@
 //! Provider-independent, versioned digest transcripts. Providers are trusted
 //! implementations admitted at composition time, never selected by input data.
 use crate::{
-    ContentDigest, DigestPolicy, DigestStrength, DigestValue, ManifestDigest, WorldIdentityDigest,
+    AnchorDigest, ContentDigest, DigestPolicy, DigestStrength, DigestValue, ManifestDigest,
+    WorldIdentityDigest,
 };
 use alloc::vec::Vec;
 use core::fmt;
@@ -25,6 +26,8 @@ pub enum TranscriptKind {
     Projection = 9,
     AiArtifact = 10,
     Audit = 11,
+    AnchorRoot = 12,
+    WitnessObservation = 13,
 }
 
 /// Length-delimited, ordered fields; field tags must strictly increase.
@@ -166,6 +169,7 @@ macro_rules! compute_digest {
 compute_digest!(ContentDigest, Content);
 compute_digest!(ManifestDigest, Manifest);
 compute_digest!(WorldIdentityDigest, WorldIdentity);
+compute_digest!(AnchorDigest, AnchorRoot);
 
 #[cfg(test)]
 mod tests;

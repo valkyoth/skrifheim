@@ -41,6 +41,9 @@ release-notes/RELEASE_NOTES_0.18.3.md
 release-notes/RELEASE_NOTES_0.18.4.md
 release-notes/RELEASE_NOTES_0.18.5.md
 release-notes/RELEASE_NOTES_0.18.6.md
+release-notes/RELEASE_NOTES_0.18.7.md
+docs/freshness-anchor.md
+security/pentest/v0.18.6.md
 docs/portability.md
 security/pentest/v0.18.5.md
 security/pentest/v0.18.4.md
