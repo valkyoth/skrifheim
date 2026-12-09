@@ -1,6 +1,6 @@
 # skrifheim v0.18.7
 
-Status: implementation candidate; independent pentest pending.
+Status: release candidate; maintainer-supplied pentest passed on `0685f3f`.
 
 - New no-std anchor crate defines canonical root and witness transcripts,
   idempotent CAS decisions, live authenticated active-open checks, historical
@@ -19,3 +19,9 @@ See the [freshness contract](../docs/freshness-anchor.md) for credential
 lifecycle, crash ordering and acknowledgement rules. No production transport,
 external monotonic state, durable manifests, storage encryption migration or
 production anti-rollback guarantee is introduced.
+
+The review found no new implementation vulnerability. Its five deployment
+blockers remain open: the witness is not on the storage path, WAL and segment
+integrity is not authenticated, branch IDs do not identify immutable state,
+world budgets are not service-wide, and query inputs are not bound to an
+authenticated snapshot. No code change was required for this checkpoint.
